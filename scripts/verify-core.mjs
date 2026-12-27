@@ -7,11 +7,15 @@ import {
   CAMERA_PRESETS,
   CLOSEUP_PRESETS,
   RESIDENTS_CONFIG,
+  LAYER_GROUPS,
+  WORKBENCH_CATALOG,
+  BOX_SIZE,
   sampleDaylightCurve,
   formatHour,
   normalizeHour,
   getResidentScheduleAt,
 } from '../src/systems/stateConfig.js';
+import { UNDERGROUND_CHAMBERS } from '../src/assets/underground.js';
 
 // 1. 验证 24 小时昼夜光影曲线平滑且无 NaN
 for (let h = -2; h <= 26; h += 0.5) {
@@ -32,7 +36,18 @@ assert.equal(Object.keys(SEASONS).length, 4);
 assert.equal(Object.keys(WEATHERS).length, 7);
 assert.equal(Object.keys(FESTIVALS).length, 3);
 assert.equal(Object.keys(CAMERA_PRESETS).length, 6);
-assert.ok(Object.keys(CLOSEUP_PRESETS).length >= 5);
+assert.ok(Object.keys(CLOSEUP_PRESETS).length >= 7);
+assert.ok(CLOSEUP_PRESETS.underground && CLOSEUP_PRESETS.skyCastle, 'missing phase-2 closeups');
+assert.equal(LAYER_GROUPS.length, 5);
+assert.equal(WORKBENCH_CATALOG.length, 9);
+
+// 4. 验证地下洞穴剖面洞口边界不越界且无负数高度
+assert.equal(UNDERGROUND_CHAMBERS.length, 6);
+for (const c of UNDERGROUND_CHAMBERS) {
+  assert.ok(c.x0 > -BOX_SIZE.halfW && c.x1 < BOX_SIZE.halfW, `${c.id} X out of bounds`);
+  assert.ok(c.x0 < c.x1 && c.y0 < c.y1, `${c.id} invalid rect`);
+  assert.ok(c.y0 > 0.3 && c.y1 < 2.25, `${c.id} Y out of safe strata band`);
+}
 
 // 3. 验证 6 位居民全天 24 小时行程状态机
 assert.equal(RESIDENTS_CONFIG.length, 6);
@@ -45,4 +60,4 @@ for (const resident of RESIDENTS_CONFIG) {
   }
 }
 
-console.log('✅ 核心状态与作息逻辑自检全部通过（昼夜曲线 / 四季 / 7天气 / 6居民作息）');
+console.log('✅ 核心状态、作息逻辑与二期配置自检全部通过（昼夜曲线 / 四季 / 7天气 / 6居民 / 6地下洞室 / 9管理台资产 / 5图层）');

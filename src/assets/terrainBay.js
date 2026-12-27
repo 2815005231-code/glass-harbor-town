@@ -1,6 +1,7 @@
 // 地形高度场、无缝四壁地质剖面、海蚀洞、透视海湾水体、水下珊瑚海草鱼群与广场长阶梯
 import * as THREE from 'three';
 import { BOX_SIZE } from '../systems/stateConfig.js';
+import { UNDERGROUND_CHAMBERS } from './underground.js';
 
 const HALF = BOX_SIZE.halfW - 0.04; // 4.96 严格内嵌于玻璃盒中
 
@@ -206,6 +207,49 @@ export function createTerrainBay(textures) {
     w.castShadow = true;
     group.add(w);
   });
+
+  // 背面地质剖面洞穴镂空墙（点击“显示地下”时无缝替换实心 backWall）
+  const backCutoutShape = new THREE.Shape();
+  backCutoutShape.moveTo(-HALF, 0);
+  backCutoutShape.lineTo(HALF, 0);
+  for (let i = seg; i >= 0; i--) {
+    const wx = -HALF + (i / seg) * (HALF * 2);
+    backCutoutShape.lineTo(wx, getTerrainHeight(wx, -HALF));
+  }
+  backCutoutShape.closePath();
+
+  UNDERGROUND_CHAMBERS.forEach((c) => {
+    const hole = new THREE.Path();
+    const r = Math.min(c.archR, (c.x1 - c.x0) * 0.48, (c.y1 - c.y0) * 0.48);
+    // 顺时针圆顶拱形洞口路径
+    hole.moveTo(c.x0, c.y0);
+    hole.lineTo(c.x0, c.y1 - r);
+    hole.absarc(c.x0 + r, c.y1 - r, r, Math.PI, Math.PI * 0.5, true);
+    hole.lineTo(c.x1 - r, c.y1);
+    hole.absarc(c.x1 - r, c.y1 - r, r, Math.PI * 0.5, 0, true);
+    hole.lineTo(c.x1, c.y0);
+    hole.closePath();
+    backCutoutShape.holes.push(hole);
+  });
+
+  const cutoutGeo = new THREE.ShapeGeometry(backCutoutShape, 12);
+  const cPos = cutoutGeo.attributes.position;
+  const cUv = cutoutGeo.attributes.uv;
+  for (let i = 0; i < cPos.count; i++) {
+    const vx = cPos.getX(i);
+    const vy = cPos.getY(i);
+    const topY = Math.max(0.01, getTerrainHeight(vx, -HALF));
+    cUv.setXY(i, (vx + HALF) / (HALF * 2), Math.max(0, Math.min(1, vy / topY)));
+  }
+  cutoutGeo.computeVertexNormals();
+
+  const strataCutoutMat = strataMat.clone();
+  strataCutoutMat.side = THREE.DoubleSide;
+  const backWallCutout = new THREE.Mesh(cutoutGeo, strataCutoutMat);
+  backWallCutout.position.z = -HALF;
+  backWallCutout.receiveShadow = true;
+  backWallCutout.visible = false;
+  group.add(backWallCutout);
 
   // 底部封板防止底部透光
   const bottomCap = new THREE.Mesh(
@@ -603,6 +647,11 @@ export function createTerrainBay(textures) {
   return {
     group,
     applySeason: applySeasonColors,
+    setUndergroundCutout(enabled) {
+      const show = Boolean(enabled);
+      backWall.visible = !show;
+      backWallCutout.visible = show;
+    },
     update(dt, state) {
       const t = state.elapsed;
       const wind = state.weather.windStrength;

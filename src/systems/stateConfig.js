@@ -205,7 +205,75 @@ export const CLOSEUP_PRESETS = {
     pos: [-7.2, 3.6, 10.6],
     target: [-8.2, 1.0, 1.4],
   },
+  underground: {
+    id: 'underground',
+    label: '地下洞穴世界',
+    pos: [0.4, 2.85, -13.6],
+    target: [0.0, 1.42, -4.5],
+  },
+  skyCastle: {
+    id: 'skyCastle',
+    label: '窗外天空之城',
+    pos: [-5.1, 6.9, -9.8],
+    target: [-6.8, 6.7, -18.4],
+  },
 };
+
+export const LAYER_GROUPS = [
+  { id: 'floatingIslands', label: '天空浮空岛与吊桥', defaultVisible: true },
+  { id: 'townBuildings', label: '城镇建筑与地标', defaultVisible: true },
+  { id: 'livingEcology', label: '植被与生物居民', defaultVisible: true },
+  { id: 'underground', label: '地下洞穴世界', defaultVisible: false },
+  { id: 'deskVista', label: '书桌与窗外外景', defaultVisible: true },
+];
+
+export const WORKBENCH_CATALOG = [
+  {
+    id: 'lighthouse',
+    name: '岛礁红白灯塔',
+    desc: '红白条纹塔身、石砌基座、黄铜舷窗门与旋转聚光灯束',
+  },
+  {
+    id: 'housesPlaza',
+    name: '北欧彩色小屋群与广场',
+    desc: '8 栋高低错落的横木板小屋、条纹遮阳棚、路灯与串灯',
+  },
+  {
+    id: 'dockFlora',
+    name: '栈桥、帆船与生态',
+    desc: '双木栈桥、双三角帆船、松树林、牛羊与盘旋白海鸥',
+  },
+  {
+    id: 'terrainBay',
+    name: '五层地质与海湾地形',
+    desc: '波浪沉积岩剖面、乱石海蚀洞、透明海水与水下珊瑚鱼群',
+  },
+  {
+    id: 'glassBox',
+    name: '无框玻璃方盒与白云',
+    desc: '物理级透明玻璃罩、双层黑檀木底座、星盘绒布垫与浮云',
+  },
+  {
+    id: 'floatingIslands',
+    name: '浮空岛群与灯串吊桥',
+    desc: '3 座倒锥形悬岩浮岛、迷你木屋与 2 条悬索灯串吊桥',
+  },
+  {
+    id: 'windmill',
+    name: '悬崖风车磨坊',
+    desc: '石砌八角底座、红墙塔楼、蓝顶与四叶木质格栅风车翼',
+  },
+  {
+    id: 'underground',
+    name: '地下洞穴剖面世界',
+    desc: '复式大熔炉工坊、木箱楼梯间、地窖与幽蓝水晶炼金书房',
+  },
+  {
+    id: 'skyCastle',
+    name: '云端天空之城',
+    desc: '多层浮空岩石岛、底部蓝水晶、天文观测圆顶与尖顶红旗',
+  },
+];
 
 // 关键时刻光影色板（周期插值 0..24）
 const DAYLIGHT_KEYFRAMES = [

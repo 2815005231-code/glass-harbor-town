@@ -334,7 +334,8 @@ export function createDeskEnvironment(textures) {
   group.add(penGroup);
 
   // ========== 6. 背景深木田字格落地窗 + 垂坠窗帘 + 窗楣暖黄串灯 ==========
-  const windowZ = -12.6;
+  // 落地窗略后退至 -15.4，确保背面观看地下洞穴剖面时相机稳稳处于室内无遮挡
+  const windowZ = -15.4;
   const windowGroup = new THREE.Group();
   windowGroup.position.set(0, deskY, windowZ);
 

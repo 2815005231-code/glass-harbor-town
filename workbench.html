@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>单品精修管理台 · 玻璃方盒</title>
+  <link rel="stylesheet" href="./src/workbench.css" />
+</head>
+<body>
+  <div id="wb-canvas-host" aria-label="单品 3D 检视画布"></div>
+
+  <aside class="wb-sidebar" aria-label="单品资产切换面板">
+    <a class="wb-back" href="./index.html">← 返回主场景</a>
+
+    <header class="wb-head">
+      <h1>单品精修管理台</h1>
+      <p>与主场景共用同一套物体文件</p>
+    </header>
+
+    <div id="wb-asset-list" class="wb-asset-list" role="listbox" aria-label="资产列表"></div>
+
+    <div class="wb-toggles" role="group" aria-label="检视工具开关">
+      <button id="wb-btn-night" class="wb-toggle is-active" type="button" aria-pressed="true">☾ 夜晚光</button>
+      <button id="wb-btn-rotate" class="wb-toggle" type="button" aria-pressed="false">↻ 自动旋转</button>
+      <button id="wb-btn-grid" class="wb-toggle is-active" type="button" aria-pressed="true">⊞ 参考网格</button>
+      <button id="wb-btn-dims" class="wb-toggle is-active" type="button" aria-pressed="true">📏 尺寸标</button>
+    </div>
+
+    <footer id="wb-size-readout" class="wb-size-readout">尺寸: 计算中…</footer>
+  </aside>
+
+  <div class="wb-hint-pill">左键旋转 · 滚轮缩放 · 右键平移</div>
+
+  <script type="module" src="./src/workbench.js"></script>
+</body>
+</html>

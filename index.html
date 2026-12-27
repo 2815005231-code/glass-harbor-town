@@ -18,7 +18,10 @@
     <header class="hud-top-zone">
       <section class="hud-panel brand-card" aria-label="场景信息">
         <div class="brand-main">
-          <h1 class="brand-title">玻璃方盒 · 月夜仙境海港</h1>
+          <div class="brand-title-row">
+            <h1 class="brand-title">玻璃方盒 · 月夜仙境海港</h1>
+            <a class="hud-chip workbench-link" href="./workbench.html">打开单品管理台 →</a>
+          </div>
           <p class="brand-hint">拖动环绕 · 滚轮缩放 · 右键平移 · 点门开关 · 点屋顶聚焦 · F 开启键盘</p>
         </div>
         <button id="btn-harbor-log" class="hud-chip clock-chip" type="button" title="打开海港日志">
@@ -133,6 +136,8 @@
             <option value="dock">海湾栈桥与帆船</option>
             <option value="floatingBridge">浮空岛木吊桥</option>
             <option value="teaCup">书桌热茶与古书</option>
+            <option value="underground">地下洞穴世界</option>
+            <option value="skyCastle">窗外天空之城</option>
           </select>
           <button id="btn-orbit" class="hud-chip" type="button" aria-pressed="false">慢速环绕</button>
         </div>
@@ -142,9 +147,20 @@
         <div class="bar-group">
           <button id="btn-dof" class="hud-chip" type="button" aria-pressed="false">◎ 微距景深: 关</button>
           <button id="btn-glass" class="hud-chip is-active-gold" type="button" aria-pressed="true">□ 玻璃罩: 开</button>
+          <button id="btn-underground" class="hud-chip" type="button" aria-pressed="false">◐ 显示地下</button>
+          <button id="btn-layers" class="hud-chip" type="button" aria-expanded="false" aria-controls="layers-popover">☰ 分层...</button>
         </div>
       </nav>
     </div>
+
+    <!-- 图层分层控制浮层（点击“分层...”弹出） -->
+    <aside id="layers-popover" class="hud-panel layers-popover" aria-label="场景分层显示控制" hidden>
+      <div class="layers-head">
+        <span class="layers-title">场景分层视图</span>
+        <button id="btn-layers-reset" class="hud-mini-btn" type="button">重置全显</button>
+      </div>
+      <div id="layers-list" class="layers-list"></div>
+    </aside>
   </div>
 
   <!-- 原生海港日志弹窗（Modern Web Guidance: closedby="any" 支持点外部与 Esc 轻关闭） -->

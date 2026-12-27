@@ -17,6 +17,8 @@ import { createHousesPlaza } from './assets/housesPlaza.js';
 import { createDockBoats } from './assets/dockBoats.js';
 import { createFloatingIslands } from './assets/floatingIslands.js';
 import { createFloraFauna } from './assets/floraFauna.js';
+import { createUnderground } from './assets/underground.js';
+import { createSkyCastle } from './assets/skyCastle.js';
 import { createLivingWorld } from './systems/livingWorld.js';
 import { createTimeLighting } from './systems/timeLighting.js';
 import { createWeatherSeasons } from './systems/weatherSeasons.js';
@@ -50,6 +52,14 @@ const state = {
   seaFog: true,
   glassVisible: true,
   windowBeamsVisible: true,
+  undergroundVisible: false,
+  layers: {
+    floatingIslands: true,
+    townBuildings: true,
+    livingEcology: true,
+    underground: false,
+    deskVista: true,
+  },
   elapsed: 0,
   daylight: sampleDaylightCurve(17.98),
 };
@@ -66,6 +76,8 @@ const housesPlaza = createHousesPlaza(textures);
 const dockBoats = createDockBoats();
 const floatingIslands = createFloatingIslands(textures);
 const floraFauna = createFloraFauna();
+const underground = createUnderground(textures);
+const skyCastle = createSkyCastle(textures);
 
 let hudRef = null;
 const livingWorld = createLivingWorld({
@@ -78,7 +90,9 @@ const weatherSeasons = createWeatherSeasons(textures);
 
 scene.add(
   deskEnv.group,
+  skyCastle.group,
   terrainBay.group,
+  underground.group,
   lighthouse.group,
   windmill.group,
   housesPlaza.group,
@@ -134,6 +148,29 @@ function syncEnvironmentState() {
   state.weather = weatherCfg;
   housesPlaza.setFestival(state.festival);
   floraFauna.setFestival(state.festival);
+}
+
+function applyLayerVisibility(layerId, visible) {
+  const show = Boolean(visible);
+  state.layers[layerId] = show;
+  if (layerId === 'floatingIslands') {
+    floatingIslands.group.visible = show;
+  } else if (layerId === 'townBuildings') {
+    lighthouse.group.visible = show;
+    windmill.group.visible = show;
+    housesPlaza.group.visible = show;
+    dockBoats.group.visible = show;
+  } else if (layerId === 'livingEcology') {
+    floraFauna.group.visible = show;
+    livingWorld.group.visible = show;
+  } else if (layerId === 'underground') {
+    state.undergroundVisible = show;
+    underground.setVisible(show);
+    terrainBay.setUndergroundCutout(show);
+  } else if (layerId === 'deskVista') {
+    deskEnv.group.visible = show;
+    skyCastle.group.visible = show;
+  }
 }
 
 // 5. 绑定 1:1 磨砂玻璃 HUD
@@ -206,6 +243,17 @@ hudRef = createHud({
       glassBox.setGlassVisible(state.glassVisible);
       return state.glassVisible;
     },
+    setUnderground(visible, moveCamera = true) {
+      applyLayerVisibility('underground', visible);
+      if (visible && moveCamera) {
+        camSystem.applyPreset('underground');
+      } else if (!visible && moveCamera) {
+        camSystem.applyPreset('overview');
+      }
+    },
+    setLayer(layerId, visible) {
+      applyLayerVisibility(layerId, visible);
+    },
     followResident(r) {
       camSystem.followResident(r);
     },
@@ -256,6 +304,15 @@ window.__HARBOR__ = {
     const nora = livingWorld.getResidentById('nora');
     if (nora) camSystem.followResident(nora);
   },
+  setUnderground: (v, moveCam = true) => {
+    applyLayerVisibility('underground', v);
+    if (hudRef) hudRef.setUndergroundUi(Boolean(v));
+    if (moveCam) camSystem.applyPreset(v ? 'underground' : 'overview');
+  },
+  setLayer: (key, v) => {
+    applyLayerVisibility(key, v);
+    if (hudRef) hudRef.setLayerUi(key, v);
+  },
 };
 
 // 6. 主渲染循环
@@ -271,8 +328,10 @@ function animate() {
   state.daylight = sampleDaylightCurve(state.hour);
 
   deskEnv.update(dt, state);
+  skyCastle.update(dt, state);
   glassBox.update(dt, state);
   terrainBay.update(dt, state);
+  underground.update(dt, state);
   lighthouse.update(dt, state);
   windmill.update(dt, state);
   housesPlaza.update(dt, state);

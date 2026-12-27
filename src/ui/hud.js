@@ -1,5 +1,5 @@
 // 全套磨砂玻璃 HUD 控制栏绑定、滑杆进度同步、居民追踪浮层与原生海港日志弹窗
-import { formatHour, SEASONS, WEATHERS } from '../systems/stateConfig.js';
+import { formatHour, SEASONS, WEATHERS, LAYER_GROUPS } from '../systems/stateConfig.js';
 
 function syncRangeCss(input) {
   input.style.setProperty('--attr-min', input.min || '0');
@@ -47,6 +47,11 @@ export function createHud({ state, actions, residents }) {
   const btnOrbit = document.getElementById('btn-orbit');
   const btnDof = document.getElementById('btn-dof');
   const btnGlass = document.getElementById('btn-glass');
+  const btnUnderground = document.getElementById('btn-underground');
+  const btnLayers = document.getElementById('btn-layers');
+  const layersPopover = document.getElementById('layers-popover');
+  const layersList = document.getElementById('layers-list');
+  const btnLayersReset = document.getElementById('btn-layers-reset');
 
   let toastTimer = null;
   let isDraggingTime = false;
@@ -253,6 +258,10 @@ export function createHud({ state, actions, residents }) {
     const val = selectCloseup.value;
     if (val !== 'none') {
       camBtns.forEach((b) => b.classList.remove('is-active-gold'));
+      if (val === 'underground') {
+        setUndergroundUi(true);
+        actions.setUnderground(true, false);
+      }
       actions.applyCameraPreset(val);
     }
   });
@@ -277,9 +286,84 @@ export function createHud({ state, actions, residents }) {
     btnGlass.classList.toggle('is-active-gold', on);
   });
 
+  // ========== 地下洞穴世界开关 & 分层浮层面板 ==========
+  const layerCheckboxes = new Map();
+
+  function setUndergroundUi(on) {
+    btnUnderground.setAttribute('aria-pressed', String(on));
+    btnUnderground.classList.toggle('is-active-gold', on);
+    btnUnderground.textContent = on ? '● 地下已开' : '◐ 显示地下';
+    const cb = layerCheckboxes.get('underground');
+    if (cb) cb.checked = on;
+  }
+
+  btnUnderground.addEventListener('click', () => {
+    const next = !state.undergroundVisible;
+    setUndergroundUi(next);
+    actions.setUnderground(next, true);
+    showToast(next ? '已开启地下洞穴世界（已切换背面剖面视角）' : '已合上背面地质岩壁');
+    pushLog(`${formatHour(state.hour)} · ${next ? '开启' : '关闭'}地下洞穴剖面世界`);
+  });
+
+  LAYER_GROUPS.forEach((lg) => {
+    const label = document.createElement('label');
+    label.className = 'layer-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = Boolean(state.layers[lg.id]);
+    cb.addEventListener('change', () => {
+      actions.setLayer(lg.id, cb.checked);
+      if (lg.id === 'underground') setUndergroundUi(cb.checked);
+    });
+    const text = document.createElement('span');
+    text.textContent = lg.label;
+    label.append(cb, text);
+    layersList.appendChild(label);
+    layerCheckboxes.set(lg.id, cb);
+  });
+
+  function toggleLayersPopover(open) {
+    layersPopover.hidden = !open;
+    btnLayers.setAttribute('aria-expanded', String(open));
+    btnLayers.classList.toggle('is-active-gold', open);
+  }
+
+  btnLayers.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleLayersPopover(layersPopover.hidden);
+  });
+
+  btnLayersReset.addEventListener('click', () => {
+    LAYER_GROUPS.forEach((lg) => {
+      const val = lg.id === 'underground' ? false : true;
+      const cb = layerCheckboxes.get(lg.id);
+      if (cb) cb.checked = val;
+      actions.setLayer(lg.id, val);
+    });
+    setUndergroundUi(false);
+    showToast('已重置默认图层显示');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!layersPopover.hidden && !layersPopover.contains(e.target) && e.target !== btnLayers) {
+      toggleLayersPopover(false);
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && !layersPopover.hidden) {
+      toggleLayersPopover(false);
+    }
+  });
+
   return {
     showToast,
     pushLog,
+    setUndergroundUi,
+    setLayerUi(layerId, visible) {
+      const cb = layerCheckboxes.get(layerId);
+      if (cb) cb.checked = Boolean(visible);
+      if (layerId === 'underground') setUndergroundUi(Boolean(visible));
+    },
     setKeyboardBadge(active) {
       btnKeyboard.textContent = active ? '键盘开 · WASD' : '键盘关 · F';
       btnKeyboard.setAttribute('aria-pressed', String(active));
