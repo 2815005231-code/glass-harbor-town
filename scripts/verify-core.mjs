@@ -1,0 +1,48 @@
+// 核心纯逻辑自检脚本（验证昼夜光影曲线、四季/天气参数、居民24小时作息状态机无异常）
+import assert from 'node:assert/strict';
+import {
+  SEASONS,
+  WEATHERS,
+  FESTIVALS,
+  CAMERA_PRESETS,
+  CLOSEUP_PRESETS,
+  RESIDENTS_CONFIG,
+  sampleDaylightCurve,
+  formatHour,
+  normalizeHour,
+  getResidentScheduleAt,
+} from '../src/systems/stateConfig.js';
+
+// 1. 验证 24 小时昼夜光影曲线平滑且无 NaN
+for (let h = -2; h <= 26; h += 0.5) {
+  const sample = sampleDaylightCurve(h);
+  assert.ok(sample.hour >= 0 && sample.hour < 24, `hour out of range: ${sample.hour}`);
+  assert.ok(Number.isFinite(sample.keyIntensity), 'keyIntensity must be finite');
+  assert.ok(sample.nightFactor >= 0 && sample.nightFactor <= 1, 'nightFactor out of [0,1]');
+  for (const ch of [...sample.skyTop, ...sample.skyBottom, ...sample.keyColor]) {
+    assert.ok(ch >= 0 && ch <= 255, `RGB channel out of bounds: ${ch}`);
+  }
+}
+
+assert.equal(formatHour(17.984), '17:59');
+assert.equal(formatHour(normalizeHour(-1)), '23:00');
+
+// 2. 验证四季与 7 种天气完整定义
+assert.equal(Object.keys(SEASONS).length, 4);
+assert.equal(Object.keys(WEATHERS).length, 7);
+assert.equal(Object.keys(FESTIVALS).length, 3);
+assert.equal(Object.keys(CAMERA_PRESETS).length, 6);
+assert.ok(Object.keys(CLOSEUP_PRESETS).length >= 5);
+
+// 3. 验证 6 位居民全天 24 小时行程状态机
+assert.equal(RESIDENTS_CONFIG.length, 6);
+for (const resident of RESIDENTS_CONFIG) {
+  for (let h = 0; h < 24; h++) {
+    const sched = getResidentScheduleAt(resident, h);
+    assert.ok(sched.targetPos && Number.isFinite(sched.targetPos.x), `${resident.name} missing targetPos`);
+    assert.ok(sched.action.length > 0, `${resident.name} empty action at ${h}`);
+    assert.ok(sched.homeBadge.includes(resident.homeName), `${resident.name} homeBadge mismatch`);
+  }
+}
+
+console.log('✅ 核心状态与作息逻辑自检全部通过（昼夜曲线 / 四季 / 7天气 / 6居民作息）');

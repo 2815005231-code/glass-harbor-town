@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>玻璃方盒 · 月夜仙境海港</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div id="canvas-host" aria-label="玻璃方盒三维微缩海港小镇画布"></div>
+
+  <!-- 隐藏界面后保留的轻透恢复按钮 -->
+  <button id="btn-show-ui" class="hud-pill restore-ui-btn" type="button" hidden>显示界面</button>
+
+  <!-- 全套悬浮磨砂 HUD -->
+  <div id="hud-root" class="hud-root">
+    <!-- 左上角标题与海港日志卡 -->
+    <section class="hud-panel brand-card" aria-label="场景信息">
+      <div class="brand-main">
+        <h1 class="brand-title">玻璃方盒 · 月夜仙境海港</h1>
+        <p class="brand-hint">拖动环绕 · 滚轮缩放 · 右键平移 · 点门开关 · 点屋顶聚焦 · F 开启键盘</p>
+      </div>
+      <button id="btn-harbor-log" class="hud-chip clock-chip" type="button" title="打开海港日志">
+        <span id="clock-text">17:59</span>
+        <span>海港日志</span>
+      </button>
+    </section>
+
+    <!-- 居民追踪左上行程提示（默认隐藏，点击居民时显示） -->
+    <aside id="resident-tracker" class="resident-tracker" hidden>
+      <div class="tracker-meta">
+        <span id="tracker-name-time" class="tracker-gold">诺拉 · 18:19</span>
+        <span id="tracker-action" class="tracker-action">去蓝色渔人小屋</span>
+      </div>
+      <button id="btn-stop-follow" class="hud-mini-btn" type="button">退出跟随</button>
+    </aside>
+
+    <!-- 居民所属房屋顶部胶囊（跟随居民时显示） -->
+    <div id="resident-home-badge" class="hud-pill home-badge" hidden>自己的房子 · 蓝色渔人小屋</div>
+
+    <!-- 顶部中央控制条（音乐/节日/四季/天气/声效/键盘） -->
+    <nav class="hud-panel top-bar" aria-label="环境与音频控制">
+      <div class="bar-group">
+        <button id="btn-music" class="hud-chip" type="button" aria-pressed="false">♪ 音乐关</button>
+        <label class="sr-only" for="select-track">选择背景音乐</label>
+        <select id="select-track" name="track" class="hud-select">
+          <option value="auto" selected>自动选曲</option>
+          <option value="musicbox">月夜八音盒</option>
+          <option value="fireplace">海港炉火钢琴</option>
+          <option value="morning">晨雾竖琴</option>
+        </select>
+        <button id="btn-next-track" class="hud-chip icon-chip" type="button" title="切换下一首" aria-label="切换下一首">»</button>
+        <label class="sr-only" for="slider-volume">主音量</label>
+        <input id="slider-volume" class="hud-range vol-range" type="range" min="0" max="100" value="55" aria-label="主音量" />
+      </div>
+
+      <span class="bar-divider" aria-hidden="true"></span>
+
+      <div class="bar-group">
+        <label class="sr-only" for="select-festival">节日装扮</label>
+        <select id="select-festival" name="festival" class="hud-select">
+          <option value="normal" selected>节日装扮 · 日常</option>
+          <option value="christmas">节日装扮 · 圣诞夜</option>
+          <option value="midsummer">节日装扮 · 仲夏灯节</option>
+        </select>
+      </div>
+
+      <span class="bar-divider" aria-hidden="true"></span>
+
+      <div class="bar-group" role="group" aria-label="四季切换">
+        <button class="hud-chip season-btn" data-season="spring" type="button">• 春</button>
+        <button class="hud-chip season-btn" data-season="summer" type="button">• 夏</button>
+        <button class="hud-chip season-btn" data-season="autumn" type="button">• 秋</button>
+        <button class="hud-chip season-btn is-active-ice" data-season="winter" type="button">• 冬</button>
+      </div>
+
+      <span class="bar-divider" aria-hidden="true"></span>
+
+      <div class="bar-group" role="group" aria-label="天气切换">
+        <button class="hud-chip weather-btn is-active-ice" data-weather="clear" type="button">晴朗</button>
+        <button class="hud-chip weather-btn" data-weather="windy" type="button">大风</button>
+        <button class="hud-chip weather-btn" data-weather="drizzle" type="button">细雨</button>
+        <button class="hud-chip weather-btn" data-weather="rain" type="button">降雨</button>
+        <button class="hud-chip weather-btn" data-weather="blizzard" type="button">暴雪</button>
+        <button class="hud-chip weather-btn" data-weather="icefog" type="button">冰雾</button>
+        <button class="hud-chip weather-btn" data-weather="fog" type="button">雾天</button>
+      </div>
+
+      <span class="bar-divider" aria-hidden="true"></span>
+
+      <div class="bar-group">
+        <button id="btn-sfx" class="hud-chip" type="button" aria-pressed="false">声效关</button>
+        <button id="btn-keyboard" class="hud-chip" type="button" aria-pressed="false">键盘关 · F</button>
+      </div>
+    </nav>
+
+    <!-- 右上角隐藏界面按钮 -->
+    <button id="btn-hide-ui" class="hud-pill hide-ui-btn" type="button">隐藏界面</button>
+
+    <!-- 交互轻提示吐司 -->
+    <div id="hud-toast" class="hud-toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- 底部控制区域（海雾独立浮钮 + 主控制条） -->
+    <div class="bottom-dock">
+      <div class="bottom-sub-row">
+        <button id="btn-sea-fog" class="hud-pill sub-toggle is-active-gold" type="button" aria-pressed="true">≋ 海雾: 开</button>
+        <button id="btn-auto-time" class="hud-pill sub-toggle is-active-gold" type="button" aria-pressed="true">⏱ 时间流动: 开</button>
+      </div>
+
+      <nav class="hud-panel bottom-bar" aria-label="时间、视角与视觉开关">
+        <div class="bar-group">
+          <button id="btn-day" class="hud-chip" type="button">☀ 白天</button>
+          <button id="btn-night" class="hud-chip is-active-gold" type="button">☾ 夜晚</button>
+          <label class="sr-only" for="slider-time">时间滑杆</label>
+          <input id="slider-time" class="hud-range time-range" type="range" min="0" max="1439" value="1079" aria-label="时间滑杆" />
+          <button id="btn-window-beams" class="hud-chip is-active-gold" type="button" aria-pressed="true">窗外光束</button>
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group" role="group" aria-label="视角预设">
+          <button class="hud-chip cam-btn is-active-gold" data-cam="overview" type="button">全览</button>
+          <button class="hud-chip cam-btn" data-cam="lighthouse" type="button">灯塔与海湾</button>
+          <button class="hud-chip cam-btn" data-cam="plaza" type="button">小镇广场</button>
+          <button class="hud-chip cam-btn" data-cam="pedestrians" type="button">街上行人</button>
+          <button class="hud-chip cam-btn" data-cam="baySection" type="button">海湾截面</button>
+          <button class="hud-chip cam-btn" data-cam="windySlope" type="button">风吹草坡</button>
+          <label class="sr-only" for="select-closeup">近景漫游</label>
+          <select id="select-closeup" name="closeup" class="hud-select">
+            <option value="none" selected>近景漫游</option>
+            <option value="lighthouseDeck">灯塔观测台</option>
+            <option value="cafe">红棚面包咖啡馆</option>
+            <option value="dock">海湾栈桥与帆船</option>
+            <option value="floatingBridge">浮空岛木吊桥</option>
+            <option value="teaCup">书桌热茶与古书</option>
+          </select>
+          <button id="btn-orbit" class="hud-chip" type="button" aria-pressed="false">慢速环绕</button>
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group">
+          <button id="btn-dof" class="hud-chip" type="button" aria-pressed="false">◎ 微距景深: 关</button>
+          <button id="btn-glass" class="hud-chip is-active-gold" type="button" aria-pressed="true">□ 玻璃罩: 开</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 原生海港日志弹窗（Modern Web Guidance: closedby="any" 支持点外部与 Esc 轻关闭） -->
+  <dialog id="log-dialog" class="harbor-dialog" closedby="any" aria-labelledby="log-dialog-title">
+    <form method="dialog" class="dialog-inner">
+      <header class="dialog-header">
+        <div>
+          <h2 id="log-dialog-title">海港日志 · 居民作息与气象记录</h2>
+          <p class="dialog-sub">点击下方居民可直接切换镜头跟随</p>
+        </div>
+        <button class="hud-chip" type="submit">关闭</button>
+      </header>
+      <div id="resident-quick-list" class="resident-quick-list"></div>
+      <ul id="harbor-log-list" class="log-list"></ul>
+    </form>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

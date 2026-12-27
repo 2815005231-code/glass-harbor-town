@@ -1,0 +1,19 @@
+{
+  "name": "glass-harbor-town",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "玻璃方盒 · 月夜仙境海港 — Three.js 3D 微缩海港生态沙盒",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "verify": "node scripts/verify-core.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
