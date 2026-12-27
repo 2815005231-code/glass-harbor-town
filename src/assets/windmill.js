@@ -17,9 +17,10 @@ export function createWindmill(textures) {
   // 1. 石砌八角基座
   const stoneMat = new THREE.MeshStandardMaterial({
     map: textures.stoneMasonry.map,
-    bumpMap: textures.stoneMasonry.bumpMap,
-    bumpScale: 0.06,
-    roughness: 0.9,
+    normalMap: textures.stoneMasonry.normalMap,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: textures.stoneMasonry.roughnessMap,
+    roughness: 1.0,
   });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.64, 0.52, 8), stoneMat);
   base.position.y = 0.26;
@@ -30,9 +31,10 @@ export function createWindmill(textures) {
   // 2. 红墙木结构塔楼主体
   const wallMat = new THREE.MeshStandardMaterial({
     map: textures.clapboard.red.map,
-    bumpMap: textures.clapboard.red.bumpMap,
-    bumpScale: 0.035,
-    roughness: 0.78,
+    normalMap: textures.clapboard.red.normalMap,
+    normalScale: new THREE.Vector2(0.95, 0.95),
+    roughnessMap: textures.clapboard.red.roughnessMap,
+    roughness: 1.0,
   });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 1.05, 8), wallMat);
   body.position.y = 1.04;

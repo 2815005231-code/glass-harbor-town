@@ -116,9 +116,10 @@ export function createTerrainBay(textures) {
 
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    bumpMap: textures.cliffRock.bumpMap,
-    bumpScale: 0.11,
-    roughness: 0.9,
+    normalMap: textures.cliffRock.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: textures.cliffRock.roughnessMap,
+    roughness: 1.0,
     metalness: 0.03,
   });
   const terrainMesh = new THREE.Mesh(topGeo, terrainMat);
@@ -126,7 +127,7 @@ export function createTerrainBay(textures) {
   terrainMesh.castShadow = true;
   group.add(terrainMesh);
 
-  // 广场精致鹅卵石石板覆盖层（略高于地形，展现细腻石板砖质感）
+  // 广场精致鹅卵石石板覆盖层（真实法线与石面/砖缝粗糙度对比）
   const plazaGeo = new THREE.PlaneGeometry(3.85, 2.75, 24, 18);
   plazaGeo.rotateX(-Math.PI / 2);
   const pPos = plazaGeo.attributes.position;
@@ -138,10 +139,11 @@ export function createTerrainBay(textures) {
   plazaGeo.computeVertexNormals();
   const plazaMat = new THREE.MeshStandardMaterial({
     map: textures.cobblestone.map,
-    bumpMap: textures.cobblestone.bumpMap,
-    bumpScale: 0.06,
-    roughness: 0.82,
-    metalness: 0.05,
+    normalMap: textures.cobblestone.normalMap,
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughnessMap: textures.cobblestone.roughnessMap,
+    roughness: 1.0,
+    metalness: 0.06,
   });
   const plazaMesh = new THREE.Mesh(plazaGeo, plazaMat);
   plazaMesh.position.set(-0.35, 0, -0.55);
@@ -192,10 +194,11 @@ export function createTerrainBay(textures) {
 
   const strataMat = new THREE.MeshStandardMaterial({
     map: textures.soilStrata.map,
-    bumpMap: textures.soilStrata.bumpMap,
-    bumpScale: 0.075,
-    roughness: 0.92,
-    metalness: 0.04,
+    normalMap: textures.soilStrata.normalMap,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: textures.soilStrata.roughnessMap,
+    roughness: 1.0,
+    metalness: 0.03,
   });
 
   const frontWall = new THREE.Mesh(buildStrataWall(false, HALF, false), strataMat);
@@ -260,19 +263,39 @@ export function createTerrainBay(textures) {
   bottomCap.position.y = 0.01;
   group.add(bottomCap);
 
-  // ========== 3. 灯塔悬崖棱角礁石堆叠 + 拱形海蚀洞 + 发光水晶 ==========
+  // ========== 3. 噪点雕刻灯塔悬崖礁石 + 拱形海蚀洞 + 发光水晶 ==========
+  function createSculptedRockGeometry(radius, seed) {
+    const geo = new THREE.IcosahedronGeometry(radius, 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const strata = Math.sin(y * 8.0 + seed) * 0.09;
+      const facet =
+        Math.sin(x * 4.7 + seed * 1.3) * Math.cos(z * 4.3 - seed * 0.7) * 0.14 +
+        Math.sin((x + z) * 7.2 + y * 5.1) * 0.06;
+      const factor = 1 + strata + facet;
+      pos.setXYZ(i, x * factor, y * (0.94 + strata * 0.4), z * factor);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   const caveGroup = new THREE.Group();
   caveGroup.position.set(2.85, waterY - 0.08, 1.38);
   caveGroup.rotation.y = -0.35;
 
   const caveRockMat = new THREE.MeshStandardMaterial({
     map: textures.cliffRock.map,
-    bumpMap: textures.cliffRock.bumpMap,
-    bumpScale: 0.12,
-    color: '#5c6673',
-    roughness: 0.92,
+    normalMap: textures.cliffRock.normalMap,
+    normalScale: new THREE.Vector2(1.25, 1.25),
+    roughnessMap: textures.cliffRock.roughnessMap,
+    color: '#636d7a',
+    roughness: 1.0,
+    metalness: 0.04,
   });
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.24, 7, 14, Math.PI), caveRockMat);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.24, 9, 18, Math.PI), caveRockMat);
   arch.castShadow = true;
   arch.receiveShadow = true;
   const caveDark = new THREE.Mesh(
@@ -281,7 +304,7 @@ export function createTerrainBay(textures) {
   );
   caveDark.position.z = -0.05;
 
-  // 环绕海蚀洞的错落棱角岩石块（彻底消除光滑半圆环塑料感）
+  // 环绕海蚀洞的错落风化岩块（自然层理雕塑感）
   const archBoulders = [
     [-0.72, 0.16, 0.08, 0.34, 1.1, 0.85, 0.9],
     [-0.58, 0.56, 0.04, 0.3, 1.1, 0.78, 0.85],
@@ -291,7 +314,7 @@ export function createTerrainBay(textures) {
     [0.74, 0.14, 0.1, 0.36, 1.15, 0.85, 0.9],
   ];
   archBoulders.forEach(([bx, by, bz, r, sx, sy, sz], i) => {
-    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), caveRockMat);
+    const b = new THREE.Mesh(createSculptedRockGeometry(r, i * 1.9 + 0.4), caveRockMat);
     b.position.set(bx, by, bz);
     b.scale.set(sx, sy, sz);
     b.rotation.set(i * 0.5, i * 0.9, i * 0.3);
@@ -336,7 +359,7 @@ export function createTerrainBay(textures) {
     [3.38, 2.28, 0.62, 0.38],
   ];
   cliffBoulders.forEach(([bx, by, bz, r], i) => {
-    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), caveRockMat);
+    const b = new THREE.Mesh(createSculptedRockGeometry(r, i * 2.7 + 4.1), caveRockMat);
     b.position.set(bx, by, bz);
     b.scale.set(1.25, 0.82, 1.05);
     b.rotation.set(i * 0.7, i * 1.1, i * 0.4);
@@ -345,11 +368,11 @@ export function createTerrainBay(textures) {
     group.add(b);
   });
 
-  // ========== 4. 透视海湾水体（动态波浪顶面 + 玻璃侧面水体剖面 + 冬日浮冰） ==========
-  const waterTopGeo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 64, 64);
+  // ========== 4. GLSL 写实菲涅尔海湾水体（深浅过渡 + 浪沫 + 高光倒影）+ 水底动态焦散 ==========
+  const waterTopGeo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 80, 80);
   waterTopGeo.rotateX(-Math.PI / 2);
   const wPos = waterTopGeo.attributes.position;
-  // 把非海湾陆地区域的水面压到地下，避免水穿模出陆地
+  const wDepths = new Float32Array(wPos.count);
   const wOriginals = new Float32Array(wPos.count);
   for (let i = 0; i < wPos.count; i++) {
     const wx = wPos.getX(i);
@@ -359,27 +382,174 @@ export function createTerrainBay(textures) {
     const y = isWater ? waterY : Math.min(waterY - 0.35, groundY - 0.15);
     wPos.setY(i, y);
     wOriginals[i] = isWater ? 1 : 0;
+    wDepths[i] = isWater ? Math.max(0.0, waterY - groundY) : -1.0;
   }
+  waterTopGeo.setAttribute('aDepth', new THREE.BufferAttribute(wDepths, 1));
   waterTopGeo.computeVertexNormals();
 
-  const waterTopMat = new THREE.MeshPhysicalMaterial({
-    color: '#256c8e',
-    emissive: '#0a2234',
-    emissiveIntensity: 0.26,
-    bumpMap: textures.waterBump,
-    bumpScale: 0.045,
-    roughness: 0.22,
-    metalness: 0.06,
+  const waterUniforms = {
+    uTime: { value: 0 },
+    uWind: { value: 0.25 },
+    uNightFactor: { value: 0.94 },
+    uShallowColor: { value: new THREE.Color('#42a0b8') },
+    uDeepColor: { value: new THREE.Color('#0f3856') },
+    uSkyReflect: { value: new THREE.Color('#6f9bd1') },
+    uLightDir: { value: new THREE.Vector3(0.4, 0.72, -0.56).normalize() },
+    uLightColor: { value: new THREE.Color('#dce9ff') },
+  };
+
+  const waterTopMat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms,
     transparent: true,
-    opacity: 0.66,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.16,
     depthWrite: false,
+    vertexShader: `
+      attribute float aDepth;
+      uniform float uTime;
+      uniform float uWind;
+      varying vec3 vWorldPos;
+      varying float vDepth;
+      void main() {
+        vec3 p = position;
+        if (aDepth >= 0.0) {
+          float amp = (0.012 + uWind * 0.012) * smoothstep(0.0, 0.22, aDepth);
+          float w1 = sin(p.x * 2.5 + uTime * (1.7 + uWind)) * amp;
+          float w2 = cos(p.z * 3.1 - uTime * (1.45 + uWind * 0.8)) * amp * 0.8;
+          p.y += w1 + w2;
+        }
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorldPos = wp.xyz;
+        vDepth = aDepth;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uWind;
+      uniform float uNightFactor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uDeepColor;
+      uniform vec3 uSkyReflect;
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      varying vec3 vWorldPos;
+      varying float vDepth;
+
+      // 四向叠加波解析法线，无需贴图也能细腻闪耀
+      vec3 waveNormal(vec2 p, float t, float wind) {
+        float sp = 1.1 + wind * 0.75;
+        float dx = 0.0;
+        float dz = 0.0;
+        dx += cos(p.x * 3.2 + p.y * 1.9 + t * sp * 1.3) * 0.045;
+        dz += cos(p.x * 3.2 + p.y * 1.9 + t * sp * 1.3) * 0.026;
+        dx += cos(p.x * -5.4 + p.y * 4.1 - t * sp * 1.6) * 0.032;
+        dz += cos(p.x * -5.4 + p.y * 4.1 - t * sp * 1.6) * -0.024;
+        dx += cos(p.x * 8.6 + p.y * -6.2 + t * sp * 2.1) * 0.018;
+        dz += cos(p.x * 8.6 + p.y * -6.2 + t * sp * 2.1) * 0.016;
+        dz += cos(p.y * 11.4 - t * sp * 1.8) * 0.014;
+        float k = 0.85 + wind * 0.4;
+        return normalize(vec3(-dx * k, 1.0, -dz * k));
+      }
+
+      void main() {
+        if (vDepth < 0.0) discard;
+        vec3 N = waveNormal(vWorldPos.xz, uTime, uWind);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        // Schlick 菲涅尔：斜看映天光，俯看清澈透视水下珊瑚鱼群
+        float fresnel = 0.05 + 0.95 * pow(1.0 - ndv, 3.6);
+
+        float depthMix = smoothstep(0.05, 0.88, vDepth);
+        vec3 waterCol = mix(uShallowColor, uDeepColor, depthMix);
+        waterCol *= mix(1.05, 0.62, uNightFactor);
+
+        // 反射天光与主光源波光闪点
+        vec3 reflCol = mix(uSkyReflect, uLightColor, 0.25);
+        vec3 col = mix(waterCol, reflCol, fresnel * 0.72);
+
+        vec3 H = normalize(uLightDir + V);
+        float spec = pow(max(dot(N, H), 0.0), 96.0);
+        col += uLightColor * spec * (0.48 + (1.0 - uNightFactor) * 0.35);
+
+        // 岸边柔和呼吸白沫
+        float foamWave = sin(vWorldPos.x * 9.0 + vWorldPos.z * 7.0 - uTime * 2.4) * 0.035;
+        float foam = smoothstep(0.18 + foamWave, 0.02, vDepth);
+        col = mix(col, vec3(0.86, 0.93, 0.98), foam * (0.38 - uNightFactor * 0.14));
+
+        // 小镇温暖灯光在水面的一缕柔和反光
+        float townGlow = exp(-pow(length(vWorldPos.xz - vec2(0.15, 2.35)) * 0.92, 2.0));
+        col += vec3(0.95, 0.66, 0.32) * townGlow * uNightFactor * 0.16 * (0.5 + fresnel);
+
+        float alpha = mix(0.28, 0.78, smoothstep(0.02, 0.55, vDepth)) + fresnel * 0.18;
+        alpha = clamp(alpha + foam * 0.18, 0.18, 0.88);
+        // 紧贴陆地边缘做柔和透明度淡出，消除三角形硬锯齿
+        alpha *= smoothstep(0.0, 0.08, vDepth);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
   });
   const waterSurface = new THREE.Mesh(waterTopGeo, waterTopMat);
   waterSurface.renderOrder = 3;
-  waterSurface.receiveShadow = true;
   group.add(waterSurface);
+
+  // 水底动态焦散光网层（紧贴海底表面上方 +0.03，双层波纹折射光斑）
+  const causticsGeo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 64, 64);
+  causticsGeo.rotateX(-Math.PI / 2);
+  const cp = causticsGeo.attributes.position;
+  const cDepths = new Float32Array(cp.count);
+  for (let i = 0; i < cp.count; i++) {
+    const cx = cp.getX(i);
+    const cz = cp.getZ(i);
+    const bedY = getTerrainHeight(cx, cz);
+    cp.setY(i, bedY + 0.025);
+    cDepths[i] = Math.max(-1.0, waterY - bedY);
+  }
+  causticsGeo.setAttribute('aDepth', new THREE.BufferAttribute(cDepths, 1));
+
+  const causticsUniforms = {
+    uTime: { value: 0 },
+    uStrength: { value: 0.24 },
+  };
+  const causticsMat = new THREE.ShaderMaterial({
+    uniforms: causticsUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute float aDepth;
+      varying vec2 vXZ;
+      varying float vDepth;
+      void main() {
+        vXZ = position.xz;
+        vDepth = aDepth;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uStrength;
+      varying vec2 vXZ;
+      varying float vDepth;
+
+      float causticPattern(vec2 p, float t) {
+        float c1 = sin(p.x * 6.5 + t * 1.4 + cos(p.y * 5.2 - t * 1.1));
+        float c2 = cos(p.y * 7.2 - t * 1.2 + sin(p.x * 4.8 + t * 0.9));
+        float net = 1.0 - abs(c1 + c2) * 0.5;
+        return pow(clamp(net, 0.0, 1.0), 4.0);
+      }
+
+      void main() {
+        if (vDepth < 0.06) discard;
+        float a = causticPattern(vXZ * 1.15, uTime);
+        float b = causticPattern(vXZ * 1.45 + vec2(1.7, -0.9), -uTime * 0.85);
+        float mask = smoothstep(0.06, 0.25, vDepth) * smoothstep(1.25, 0.45, vDepth);
+        float intensity = (a * 0.65 + b * 0.55) * mask * uStrength;
+        gl_FragColor = vec4(vec3(0.45, 0.88, 1.0) * intensity, intensity);
+      }
+    `,
+  });
+  const causticsMesh = new THREE.Mesh(causticsGeo, causticsMat);
+  causticsMesh.renderOrder = 2;
+  group.add(causticsMesh);
 
   // 海湾前侧与右侧玻璃水体剖面（让侧面透视海底世界）
   function buildWaterSideWall(isXFixed, fixedVal, reverseWinding) {
@@ -655,23 +825,18 @@ export function createTerrainBay(textures) {
     update(dt, state) {
       const t = state.elapsed;
       const wind = state.weather.windStrength;
+      const dl = state.daylight;
+      const night = dl.nightFactor;
 
-      // 水面纹理流动与细微波浪起伏
-      textures.waterBump.offset.x = (t * 0.045) % 1;
-      textures.waterBump.offset.y = (t * 0.032) % 1;
+      // 更新 GLSL 写实水体与水底焦散光网 uniforms
+      waterUniforms.uTime.value = t;
+      waterUniforms.uWind.value = wind;
+      waterUniforms.uNightFactor.value = night;
+      waterUniforms.uSkyReflect.value.setRGB(dl.hemiSky[0] / 255, dl.hemiSky[1] / 255, dl.hemiSky[2] / 255);
+      waterUniforms.uLightColor.value.setRGB(dl.keyColor[0] / 255, dl.keyColor[1] / 255, dl.keyColor[2] / 255);
 
-      const wp = waterTopGeo.attributes.position;
-      for (let i = 0; i < wp.count; i++) {
-        if (wOriginals[i] > 0.5) {
-          const x = wp.getX(i);
-          const z = wp.getZ(i);
-          const wave =
-            Math.sin(x * 2.4 + t * (1.8 + wind)) * 0.018 +
-            Math.cos(z * 2.9 - t * (1.5 + wind * 0.8)) * 0.015;
-          wp.setY(i, waterY + wave * (0.7 + wind * 0.5));
-        }
-      }
-      wp.needsUpdate = true;
+      causticsUniforms.uTime.value = t;
+      causticsUniforms.uStrength.value = 0.16 + (1 - night) * 0.2;
 
       // 浮冰随波晃动
       if (iceFloesGroup.visible) {

@@ -27,9 +27,85 @@ function toTexture(canvas, { isColor = true, repeatX = 1, repeatY = 1, clamp = f
   tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   tex.needsUpdate = true;
   return tex;
+}
+
+// 由高度图 Canvas 通过 3x3 Sobel 算子实时推导切线空间 normalMap 与逐像素 roughnessMap
+function deriveNormalAndRoughness(
+  bumpCanvas,
+  { strength = 2.4, minRough = 0.45, maxRough = 0.94, repeatX = 1, repeatY = 1, clamp = false } = {}
+) {
+  const w = bumpCanvas.width;
+  const h = bumpCanvas.height;
+  const bCtx = bumpCanvas.getContext('2d');
+  const src = bCtx.getImageData(0, 0, w, h).data;
+
+  const { canvas: nCanvas, ctx: nCtx } = makeCanvas(w, h);
+  const nImg = nCtx.createImageData(w, h);
+  const nDst = nImg.data;
+
+  const { canvas: rCanvas, ctx: rCtx } = makeCanvas(w, h);
+  const rImg = rCtx.createImageData(w, h);
+  const rDst = rImg.data;
+
+  const sample = (x, y) => {
+    const cx = clamp ? Math.max(0, Math.min(w - 1, x)) : (x + w) % w;
+    const cy = clamp ? Math.max(0, Math.min(h - 1, y)) : (y + h) % h;
+    return src[(cy * w + cx) * 4] / 255;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1);
+      const tc = sample(x, y - 1);
+      const tr = sample(x + 1, y - 1);
+      const ml = sample(x - 1, y);
+      const mc = sample(x, y);
+      const mr = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1);
+      const bc = sample(x, y + 1);
+      const br = sample(x + 1, y + 1);
+
+      const gx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
+      const gy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
+      const invLen = 1 / Math.hypot(gx, gy, 1);
+
+      const idx = (y * w + x) * 4;
+      nDst[idx] = Math.round((gx * invLen * 0.5 + 0.5) * 255);
+      nDst[idx + 1] = Math.round((-gy * invLen * 0.5 + 0.5) * 255);
+      nDst[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);
+      nDst[idx + 3] = 255;
+
+      // 低凹砖缝/木缝更哑光粗糙，高凸石面/漆棱略带微润光泽
+      const rough = maxRough - mc * (maxRough - minRough);
+      const rVal = Math.max(0, Math.min(255, Math.round(rough * 255)));
+      rDst[idx] = rVal;
+      rDst[idx + 1] = rVal;
+      rDst[idx + 2] = rVal;
+      rDst[idx + 3] = 255;
+    }
+  }
+
+  nCtx.putImageData(nImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  return {
+    normalMap: toTexture(nCanvas, { isColor: false, repeatX, repeatY, clamp }),
+    roughnessMap: toTexture(rCanvas, { isColor: false, repeatX, repeatY, clamp }),
+  };
+}
+
+function packPbr(cCol, cBump, opts = {}) {
+  const { repeatX = 1, repeatY = 1, clamp = false, strength = 2.4, minRough = 0.45, maxRough = 0.94 } = opts;
+  const nr = deriveNormalAndRoughness(cBump, { strength, minRough, maxRough, repeatX, repeatY, clamp });
+  return {
+    map: toTexture(cCol, { isColor: true, repeatX, repeatY, clamp }),
+    bumpMap: toTexture(cBump, { isColor: false, repeatX, repeatY, clamp }),
+    normalMap: nr.normalMap,
+    roughnessMap: nr.roughnessMap,
+  };
 }
 
 // 1. 胡桃木桌面（深棕温润木纹 + 板缝）
@@ -84,10 +160,13 @@ function buildWoodDeskTextures() {
     bCtx.fillRect(0, y0, w, 3);
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 2, repeatY: 1.4 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 2, repeatY: 1.4 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 2,
+    repeatY: 1.4,
+    strength: 1.9,
+    minRough: 0.34,
+    maxRough: 0.78,
+  });
 }
 
 // 2. 暗金星盘/罗盘桌面刻线叠加层
@@ -259,15 +338,17 @@ function buildSoilStrataTextures() {
     ctx.stroke();
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, clamp: true }),
-    bumpMap: toTexture(cBump, { isColor: false, clamp: true }),
-  };
+  return packPbr(cCol, cBump, {
+    clamp: true,
+    strength: 3.0,
+    minRough: 0.76,
+    maxRough: 0.98,
+  });
 }
 
 // 4. 石砌条石墙纹理（灯塔石基、风车底座）
 function buildStoneMasonryTextures() {
-  const size = 512;
+  const size = 1024;
   const { canvas: cCol, ctx } = makeCanvas(size, size);
   const { canvas: cBump, ctx: bCtx } = makeCanvas(size, size);
   const rand = mulberry32(303);
@@ -311,15 +392,18 @@ function buildStoneMasonryTextures() {
     ctx.fillRect(x, y, 2 + rand() * 3, 2 + rand() * 3);
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 2, repeatY: 1 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 2, repeatY: 1 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 2,
+    repeatY: 1,
+    strength: 3.2,
+    minRough: 0.68,
+    maxRough: 0.96,
+  });
 }
 
 // 5. 海崖风化岩石纹理
 function buildCliffRockTextures() {
-  const size = 512;
+  const size = 1024;
   const { canvas: cCol, ctx } = makeCanvas(size, size);
   const { canvas: cBump, ctx: bCtx } = makeCanvas(size, size);
   const rand = mulberry32(404);
@@ -358,15 +442,18 @@ function buildCliffRockTextures() {
     bCtx.fillRect(x, y, rw, rh);
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 2, repeatY: 2 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 2, repeatY: 2 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 2,
+    repeatY: 2,
+    strength: 3.1,
+    minRough: 0.72,
+    maxRough: 0.97,
+  });
 }
 
 // 6. 鹅卵石广场石板路纹理
 function buildCobblestoneTextures() {
-  const size = 512;
+  const size = 1024;
   const { canvas: cCol, ctx } = makeCanvas(size, size);
   const { canvas: cBump, ctx: bCtx } = makeCanvas(size, size);
   const rand = mulberry32(505);
@@ -406,10 +493,13 @@ function buildCobblestoneTextures() {
     }
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 3.5, repeatY: 3.5 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 3.5, repeatY: 3.5 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 3.5,
+    repeatY: 3.5,
+    strength: 3.2,
+    minRough: 0.56,
+    maxRough: 0.95,
+  });
 }
 
 // 7. 北欧横木板外墙生成器
@@ -458,10 +548,13 @@ function buildClapboardTextures(baseHex, seed) {
     bCtx.fillRect(0, y, size, bh);
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 1, repeatY: 1 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 1, repeatY: 1 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 1,
+    repeatY: 1,
+    strength: 2.5,
+    minRough: 0.62,
+    maxRough: 0.92,
+  });
 }
 
 // 8. 层叠瓦片屋顶生成器
@@ -503,10 +596,13 @@ function buildRoofTileTextures(baseHex, seed) {
     }
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, repeatX: 1.5, repeatY: 1.5 }),
-    bumpMap: toTexture(cBump, { isColor: false, repeatX: 1.5, repeatY: 1.5 }),
-  };
+  return packPbr(cCol, cBump, {
+    repeatX: 1.5,
+    repeatY: 1.5,
+    strength: 2.8,
+    minRough: 0.64,
+    maxRough: 0.94,
+  });
 }
 
 // 9. 红白条纹灯塔筒身贴图（精确 5 条纹 + 漆面细节）
@@ -539,10 +635,12 @@ function buildLighthouseStripesTextures() {
     ctx.fillRect(rand() * w, rand() * h, 3, 2);
   }
 
-  return {
-    map: toTexture(cCol, { isColor: true, clamp: true }),
-    bumpMap: toTexture(cBump, { isColor: false, clamp: true }),
-  };
+  return packPbr(cCol, cBump, {
+    clamp: true,
+    strength: 1.9,
+    minRough: 0.44,
+    maxRough: 0.82,
+  });
 }
 
 // 10. 复古海图、墨水瓶标签、精装古书封面
@@ -681,6 +779,45 @@ function buildAwningTexture() {
   return toTexture(canvas, { isColor: true, clamp: true });
 }
 
+// 13. 冷杉松树树皮 PBR 贴图（竖向粗粝树皮纹 + 法线）
+function buildTreeBarkTextures() {
+  const size = 512;
+  const { canvas: cCol, ctx } = makeCanvas(size, size);
+  const { canvas: cBump, ctx: bCtx } = makeCanvas(size, size);
+  const rand = mulberry32(911);
+
+  ctx.fillStyle = '#473022';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#707070';
+  bCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 180; i++) {
+    const x = rand() * size;
+    const w = 3 + rand() * 9;
+    const dark = rand() > 0.42;
+    ctx.fillStyle = dark
+      ? `rgba(26, 17, 12, ${0.35 + rand() * 0.4})`
+      : `rgba(98, 70, 48, ${0.25 + rand() * 0.3})`;
+    ctx.fillRect(x, 0, w, size);
+    bCtx.fillStyle = dark ? '#303030' : '#c8c8c8';
+    bCtx.fillRect(x, 0, w, size);
+  }
+  for (let i = 0; i < 400; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(20,12,8,0.28)' : 'rgba(118,86,60,0.18)';
+    ctx.fillRect(x, y, 2, 12 + rand() * 24);
+  }
+
+  return packPbr(cCol, cBump, {
+    repeatX: 1,
+    repeatY: 2,
+    strength: 3.0,
+    minRough: 0.78,
+    maxRough: 0.98,
+  });
+}
+
 export function createProceduralTextures() {
   const woodDesk = buildWoodDeskTextures();
   const astrolabeOverlay = buildAstrolabeOverlayTexture();
@@ -689,6 +826,7 @@ export function createProceduralTextures() {
   const cliffRock = buildCliffRockTextures();
   const cobblestone = buildCobblestoneTextures();
   const lighthouseStripes = buildLighthouseStripesTextures();
+  const treeBark = buildTreeBarkTextures();
   const props = buildPropTextures();
   const waterAndParticles = buildWaterAndParticles();
   const awning = buildAwningTexture();
@@ -717,6 +855,7 @@ export function createProceduralTextures() {
     cliffRock,
     cobblestone,
     lighthouseStripes,
+    treeBark,
     awning,
     clapboard,
     roof,

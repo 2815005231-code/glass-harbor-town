@@ -75,7 +75,7 @@ const windmill = createWindmill(textures);
 const housesPlaza = createHousesPlaza(textures);
 const dockBoats = createDockBoats();
 const floatingIslands = createFloatingIslands(textures);
-const floraFauna = createFloraFauna();
+const floraFauna = createFloraFauna(textures);
 const underground = createUnderground(textures);
 const skyCastle = createSkyCastle(textures);
 

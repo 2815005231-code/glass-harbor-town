@@ -14,9 +14,10 @@ export function createHousesPlaza(textures) {
   const trimWhiteMat = new THREE.MeshStandardMaterial({ color: '#eee7d9', roughness: 0.72 });
   const stoneBaseMat = new THREE.MeshStandardMaterial({
     map: textures.stoneMasonry.map,
-    bumpMap: textures.stoneMasonry.bumpMap,
-    bumpScale: 0.05,
-    roughness: 0.9,
+    normalMap: textures.stoneMasonry.normalMap,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: textures.stoneMasonry.roughnessMap,
+    roughness: 1.0,
   });
   const chimneyMat = new THREE.MeshStandardMaterial({ color: '#6b473a', roughness: 0.88 });
   const snowMat = new THREE.MeshStandardMaterial({
@@ -161,19 +162,40 @@ export function createHousesPlaza(textures) {
     },
   ];
 
-  function createWindowUnit(w, h, winGlowMat) {
+  function createWindowUnit(w, h, winGlowMat, withFlowerBox = false) {
     const win = new THREE.Group();
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.04), trimWhiteMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.045), trimWhiteMat);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winGlowMat);
-    pane.position.z = 0.023;
+    pane.position.z = 0.025;
     // 十字木窗棂
-    const barV = new THREE.Mesh(new THREE.BoxGeometry(0.018, h, 0.015), trimWhiteMat);
-    barV.position.z = 0.025;
-    const barH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.018, 0.015), trimWhiteMat);
-    barH.position.z = 0.025;
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.032, 0.07), trimWhiteMat);
-    sill.position.set(0, -h * 0.5 - 0.03, 0.02);
+    const barV = new THREE.Mesh(new THREE.BoxGeometry(0.018, h, 0.016), trimWhiteMat);
+    barV.position.z = 0.027;
+    const barH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.018, 0.016), trimWhiteMat);
+    barH.position.z = 0.027;
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.032, 0.075), trimWhiteMat);
+    sill.position.set(0, -h * 0.5 - 0.03, 0.022);
     win.add(frame, pane, barV, barH, sill);
+
+    if (withFlowerBox) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.055, 0.07), woodMat);
+      box.position.set(0, -h * 0.5 - 0.055, 0.045);
+      const greens = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.035, 0.05),
+        new THREE.MeshStandardMaterial({ color: '#3b6b3e', roughness: 0.9 })
+      );
+      greens.position.set(0, -h * 0.5 - 0.02, 0.045);
+      const bloom1 = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.022, 0),
+        new THREE.MeshStandardMaterial({ color: '#e56f6c', roughness: 0.8 })
+      );
+      bloom1.position.set(-w * 0.25, -h * 0.5 - 0.005, 0.05);
+      const bloom2 = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.02, 0),
+        new THREE.MeshStandardMaterial({ color: '#f5d26c', roughness: 0.8 })
+      );
+      bloom2.position.set(w * 0.2, -h * 0.5 - 0.008, 0.052);
+      win.add(box, greens, bloom1, bloom2);
+    }
     return win;
   }
 
@@ -187,15 +209,17 @@ export function createHousesPlaza(textures) {
     const roofTex = textures.roof[cfg.roofKey];
     const wallMat = new THREE.MeshStandardMaterial({
       map: wallTex.map,
-      bumpMap: wallTex.bumpMap,
-      bumpScale: 0.038,
-      roughness: 0.78,
+      normalMap: wallTex.normalMap,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughnessMap: wallTex.roughnessMap,
+      roughness: 1.0,
     });
     const roofMat = new THREE.MeshStandardMaterial({
       map: roofTex.map,
-      bumpMap: roofTex.bumpMap,
-      bumpScale: 0.055,
-      roughness: 0.8,
+      normalMap: roofTex.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: roofTex.roughnessMap,
+      roughness: 1.0,
     });
 
     const winGlowMat = new THREE.MeshStandardMaterial({
@@ -356,13 +380,17 @@ export function createHousesPlaza(textures) {
     doorPivot.add(doorLeaf, doorGlass, doorHandle);
     house.add(doorPivot);
 
-    // 门前石阶
+    // 门前石阶 + 门廊上方微型暖光灯罩
     const doorstep = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, 0.08, 0.18), stoneBaseMat);
     doorstep.position.set(doorX, 0.12, hd + 0.1);
-    house.add(doorstep);
+    const porchLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.04, 6), ironMat);
+    porchLampShade.position.set(doorX, doorY + doorH * 0.5 + 0.1, hd + 0.075);
+    const porchBulb = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), winGlowMat);
+    porchBulb.position.set(doorX, doorY + doorH * 0.5 + 0.08, hd + 0.075);
+    house.add(doorstep, porchLampShade, porchBulb);
 
-    // 7. 窗户排布（正面橱窗/主窗、双层上窗、侧面窗与山墙小窗）
-    const frontWin = createWindowUnit(cfg.hasAwning ? 0.36 : 0.26, 0.24, winGlowMat);
+    // 7. 窗户排布（主窗带立体木花槽）
+    const frontWin = createWindowUnit(cfg.hasAwning ? 0.36 : 0.26, 0.24, winGlowMat, true);
     frontWin.position.set(hw * 0.34, 0.16 + 0.34, hd + 0.008);
     house.add(frontWin);
 

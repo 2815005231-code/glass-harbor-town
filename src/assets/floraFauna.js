@@ -11,16 +11,43 @@ function seededRand(seed) {
   };
 }
 
-export function createFloraFauna() {
+// 雕塑感冷杉松树枝冠几何体（星形凸出枝条 + 枝梢微下垂，告别光秃圆锥）
+function createPineTierGeometry(radius, height, branches, seed) {
+  const geo = new THREE.ConeGeometry(radius, height, branches * 3, 3);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r < 0.001) continue;
+    const ang = Math.atan2(z, x);
+    const normH = 0.5 - y / height; // 0 在顶尖 -> 1 在底裙
+    const star = Math.cos(ang * branches + seed) * 0.24 + Math.sin(ang * (branches * 2) - seed) * 0.06;
+    const flare = 1 + star * normH;
+    const droop = -normH * normH * (0.045 + Math.max(0, star) * 0.09);
+    pos.setXYZ(i, x * flare, y + droop, z * flare);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createFloraFauna(textures) {
   const group = new THREE.Group();
   group.name = 'floraFauna';
 
   const rand = seededRand(909);
 
-  // ========== 1. 分层北欧松树群（含冬季积雪层 & 圣诞发光彩球灯） ==========
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4c3424', roughness: 0.9 });
-  const pineMat = new THREE.MeshStandardMaterial({ color: '#2b5b3c', roughness: 0.86 });
-  const pineSnowMat = new THREE.MeshStandardMaterial({ color: '#e8f1fa', roughness: 0.9 });
+  // ========== 1. 雕塑级分层北欧冷杉松树群（含冬季覆雪枝冠 & 圣诞发光彩球灯） ==========
+  const trunkMat = new THREE.MeshStandardMaterial({
+    color: '#5a3d2a',
+    map: textures && textures.treeBark ? textures.treeBark.map : null,
+    normalMap: textures && textures.treeBark ? textures.treeBark.normalMap : null,
+    roughnessMap: textures && textures.treeBark ? textures.treeBark.roughnessMap : null,
+    roughness: textures && textures.treeBark ? 1.0 : 0.9,
+  });
+  const pineMat = new THREE.MeshStandardMaterial({ color: '#275438', roughness: 0.88, metalness: 0.02 });
+  const pineSnowMat = new THREE.MeshStandardMaterial({ color: '#e6eff8', roughness: 0.92, metalness: 0.0 });
 
   const treeInstances = [];
   const treeSnowMeshes = [];
@@ -52,33 +79,39 @@ export function createFloraFauna() {
     tree.position.set(tx, ty - 0.04, tz);
     tree.userData = { phase: idx * 0.9 };
 
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 0.36, 7), trunkMat);
-    trunk.position.y = 0.18;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.095, 0.42 * sc, 9), trunkMat);
+    trunk.position.y = 0.21 * sc;
     trunk.castShadow = true;
     tree.add(trunk);
 
-    for (let tier = 0; tier < 4; tier++) {
-      const r = (0.42 - tier * 0.082) * sc;
-      const h = (0.46 - tier * 0.04) * sc;
-      const y = (0.38 + tier * 0.27) * sc;
+    const tierCount = 6;
+    for (let tier = 0; tier < tierCount; tier++) {
+      const frac = tier / (tierCount - 1);
+      const r = (0.45 - frac * 0.29) * sc;
+      const h = (0.38 - frac * 0.1) * sc;
+      const y = (0.34 + tier * 0.195) * sc;
+      const branches = tier < 3 ? 7 : 6;
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), pineMat);
+      const cone = new THREE.Mesh(createPineTierGeometry(r, h, branches, idx * 1.3 + tier * 0.8), pineMat);
       cone.position.y = y;
-      cone.rotation.y = tier * 0.6;
+      cone.rotation.y = tier * 0.72 + idx * 0.4;
       cone.castShadow = true;
       cone.receiveShadow = true;
       tree.add(cone);
 
-      // 冬季覆雪松冠层
-      const snowCone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.96, h * 0.62, 8), pineSnowMat);
-      snowCone.position.y = y + h * 0.22;
-      snowCone.rotation.y = tier * 0.6;
+      // 贴合枝条轮廓的冬雪覆冠
+      const snowCone = new THREE.Mesh(
+        createPineTierGeometry(r * 0.95, h * 0.56, branches, idx * 1.3 + tier * 0.8),
+        pineSnowMat
+      );
+      snowCone.position.y = y + h * 0.24;
+      snowCone.rotation.y = cone.rotation.y;
       snowCone.visible = false;
       tree.add(snowCone);
       treeSnowMeshes.push(snowCone);
     }
 
-    // 圣诞松树发光灯球（平时隐藏，圣诞夜点亮，完美还原 final_step_60.png！）
+    // 圣诞松树发光灯球（平时隐藏，圣诞夜点亮）
     const orbGroup = new THREE.Group();
     orbGroup.visible = false;
     for (let o = 0; o < 7; o++) {
@@ -103,8 +136,8 @@ export function createFloraFauna() {
     treeInstances.push(tree);
   });
 
-  // ========== 2. InstancedMesh 风吹草坡草叶与野花（大风呈现动人麦浪波动） ==========
-  const grassBladeCount = 520;
+  // ========== 2. InstancedMesh 风吹草坡草叶与野花（加密至 920 株茂密草坪） ==========
+  const grassBladeCount = 920;
   const grassGeo = new THREE.ConeGeometry(0.024, 0.16, 3);
   grassGeo.translate(0, 0.08, 0);
   const grassMat = new THREE.MeshStandardMaterial({ color: '#4d7f46', roughness: 0.9 });

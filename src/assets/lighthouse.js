@@ -13,12 +13,13 @@ export function createLighthouse(textures) {
 
   const interactables = [];
 
-  // 1. 高精石砌基座台（双层石墩）
+  // 1. 高精石砌基座台（双层石墩，1024 PBR 法线与粗糙度）
   const stoneMat = new THREE.MeshStandardMaterial({
     map: textures.stoneMasonry.map,
-    bumpMap: textures.stoneMasonry.bumpMap,
-    bumpScale: 0.07,
-    roughness: 0.88,
+    normalMap: textures.stoneMasonry.normalMap,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    roughnessMap: textures.stoneMasonry.roughnessMap,
+    roughness: 1.0,
     metalness: 0.05,
   });
   const plinthLower = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.42, 16), stoneMat);
@@ -33,12 +34,13 @@ export function createLighthouse(textures) {
   plinthUpper.receiveShadow = true;
   group.add(plinthUpper);
 
-  // 2. 红白条纹塔身（精准 5 条纹 PBR 漆面）
+  // 2. 红白条纹塔身（精准 5 条纹 PBR 法线漆面）
   const towerMat = new THREE.MeshStandardMaterial({
     map: textures.lighthouseStripes.map,
-    bumpMap: textures.lighthouseStripes.bumpMap,
-    bumpScale: 0.035,
-    roughness: 0.58,
+    normalMap: textures.lighthouseStripes.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: textures.lighthouseStripes.roughnessMap,
+    roughness: 1.0,
     metalness: 0.06,
   });
   const towerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.68, 2.38, 28), towerMat);

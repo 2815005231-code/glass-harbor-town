@@ -182,7 +182,7 @@ function instantiateAsset(id) {
     updaters.push((dt, st) => hp.update(dt, st));
   } else if (id === 'dockFlora') {
     const db = createDockBoats();
-    const ff = createFloraFauna();
+    const ff = createFloraFauna(textures);
     ff.applySeason(SEASONS.summer, 0);
     wrapper.add(db.group, ff.group);
     updaters.push((dt, st) => {

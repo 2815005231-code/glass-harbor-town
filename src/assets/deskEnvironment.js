@@ -8,12 +8,13 @@ export function createDeskEnvironment(textures) {
 
   const deskY = BOX_SIZE.deskY;
 
-  // ========== 1. 深胡桃木书桌桌面 + 暗金星盘刻度盘 ==========
+  // ========== 1. 深胡桃木书桌桌面 + 暗金星盘刻度盘（1024 PBR 法线与粗糙度） ==========
   const deskMat = new THREE.MeshStandardMaterial({
     map: textures.woodDesk.map,
-    bumpMap: textures.woodDesk.bumpMap,
-    bumpScale: 0.025,
-    roughness: 0.48,
+    normalMap: textures.woodDesk.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughnessMap: textures.woodDesk.roughnessMap,
+    roughness: 1.0,
     metalness: 0.08,
   });
   const deskTop = new THREE.Mesh(new THREE.BoxGeometry(50, 0.7, 30), deskMat);
@@ -410,18 +411,21 @@ export function createDeskEnvironment(textures) {
   const vistaGroup = new THREE.Group();
   vistaGroup.position.set(0, deskY, windowZ - 5.5);
 
-  // 动态渐变背景天空幕布（用自定义 ShaderMaterial 实时响应昼夜色板）
+  // 动态电影级大气透视雪山湖泊天空幕布（fBm 云霭 + 4 层 Ridged 雪山 + 冰川湖月光波纹 + 远岸灯火）
   const skyUniforms = {
-    uTopColor: { value: new THREE.Color('#162240') },
-    uBottomColor: { value: new THREE.Color('#484c70') },
-    uHorizonGlow: { value: new THREE.Color('#6f7ea8') },
-    uNightFactor: { value: 0.92 },
+    uTopColor: { value: new THREE.Color('#0e1830') },
+    uBottomColor: { value: new THREE.Color('#2a3656') },
+    uHorizonGlow: { value: new THREE.Color('#6f8fc0') },
+    uNightFactor: { value: 0.94 },
+    uWinter: { value: 1.0 },
+    uTime: { value: 0.0 },
   };
   const skyPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(88, 48),
+    new THREE.PlaneGeometry(92, 50),
     new THREE.ShaderMaterial({
       uniforms: skyUniforms,
       depthWrite: false,
+      fog: false,
       vertexShader: `
         varying vec2 vUv;
         void main() {
@@ -434,12 +438,127 @@ export function createDeskEnvironment(textures) {
         uniform vec3 uBottomColor;
         uniform vec3 uHorizonGlow;
         uniform float uNightFactor;
+        uniform float uWinter;
+        uniform float uTime;
         varying vec2 vUv;
+
+        float hash11(float p) {
+          p = fract(p * 0.1031);
+          p *= p + 33.33;
+          p *= p + p;
+          return fract(p);
+        }
+
+        float noise1D(float x) {
+          float i = floor(x);
+          float f = fract(x);
+          float u = f * f * (3.0 - 2.0 * f);
+          return mix(hash11(i), hash11(i + 1.0), u);
+        }
+
+        // 山脊折皱分形噪声（逼近真实阿尔卑斯/北欧雪山轮廓）
+        float ridgeFbm(float x, float seed) {
+          float v = 0.0;
+          float amp = 0.56;
+          float freq = 1.0;
+          for (int i = 0; i < 4; i++) {
+            float n = 1.0 - abs(noise1D(x * freq + seed + float(i) * 17.3) * 2.0 - 1.0);
+            v += n * n * amp;
+            freq *= 2.08;
+            amp *= 0.48;
+          }
+          return v;
+        }
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float noise2D(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
         void main() {
-          float h = smoothstep(0.08, 0.92, vUv.y);
-          vec3 col = mix(uBottomColor, uTopColor, h);
-          float band = exp(-pow((vUv.y - 0.28) * 4.5, 2.0));
-          col += uHorizonGlow * band * 0.26;
+          vec2 uv = vUv;
+          // 1. 渐变夜空/晴空 + 地平线薄雾辉光
+          float skyT = smoothstep(0.18, 0.96, uv.y);
+          vec3 col = mix(uBottomColor, uTopColor, skyT);
+          float horizonBand = exp(-pow((uv.y - 0.34) * 5.2, 2.0));
+          col += uHorizonGlow * horizonBand * (0.28 + (1.0 - uNightFactor) * 0.16);
+
+          // 柔和流动的高空薄云霭
+          vec2 cUv = vec2(uv.x * 5.5 + uTime * 0.008, uv.y * 3.8);
+          float clouds = noise2D(cUv) * 0.65 + noise2D(cUv * 2.1 + 3.4) * 0.35;
+          float cloudMask = smoothstep(0.54, 0.86, clouds) * smoothstep(0.32, 0.56, uv.y) * smoothstep(0.96, 0.72, uv.y);
+          vec3 cloudCol = mix(vec3(0.95, 0.92, 0.9), vec3(0.28, 0.38, 0.58), uNightFactor);
+          col = mix(col, cloudCol, cloudMask * 0.24);
+
+          float day = 1.0 - uNightFactor;
+          float snowLineBase = mix(0.28, 0.12, uWinter);
+
+          // 2. 四层由远及近的大气透视雪山群峰（带受光亮脊、阴影坡与雪线）
+          float farH = 0.30 + ridgeFbm(uv.x * 6.8, 1.2) * 0.28;
+          if (uv.y < farH) {
+            float slope = ridgeFbm(uv.x * 6.8 + 0.04, 1.2) - ridgeFbm(uv.x * 6.8 - 0.04, 1.2);
+            float snow = smoothstep(snowLineBase + 0.18, snowLineBase + 0.34, uv.y - 0.12 + slope * 0.3);
+            vec3 rock = mix(vec3(0.14, 0.20, 0.34), vec3(0.40, 0.48, 0.60), day);
+            vec3 cap = mix(vec3(0.48, 0.58, 0.76), vec3(0.93, 0.95, 0.98), day);
+            vec3 mCol = mix(rock, cap, snow * (0.45 + uWinter * 0.35));
+            mCol *= 0.88 + clamp(slope * 3.0, -0.18, 0.22);
+            float mist = smoothstep(0.24, 0.44, farH - uv.y);
+            col = mix(mCol, uBottomColor * 1.15, mist * 0.48);
+          }
+
+          float midH = 0.26 + ridgeFbm(uv.x * 8.4, 9.7) * 0.20;
+          if (uv.y < midH) {
+            float slope = ridgeFbm(uv.x * 8.4 + 0.035, 9.7) - ridgeFbm(uv.x * 8.4 - 0.035, 9.7);
+            float snow = smoothstep(snowLineBase + 0.12, snowLineBase + 0.26, uv.y - 0.08 + slope * 0.25);
+            vec3 rock = mix(vec3(0.09, 0.14, 0.25), vec3(0.28, 0.36, 0.48), day);
+            vec3 cap = mix(vec3(0.38, 0.48, 0.66), vec3(0.88, 0.91, 0.96), day);
+            vec3 mCol = mix(rock, cap, snow * (0.35 + uWinter * 0.4));
+            mCol *= 0.9 + clamp(slope * 2.8, -0.22, 0.22);
+            float mist = smoothstep(0.0, 0.14, midH - uv.y);
+            col = mix(mCol, uBottomColor * 0.95, (1.0 - mist) * 0.22);
+          }
+
+          // 3. 山脚下冰川湖泊（微风波纹倒影 + 月光/日光银色水路）
+          float lakeTop = 0.28;
+          if (uv.y < lakeTop) {
+            float ly = (lakeTop - uv.y) / lakeTop;
+            vec3 lakeCol = mix(vec3(0.08, 0.14, 0.26), vec3(0.26, 0.38, 0.54), day);
+            lakeCol = mix(lakeCol, uHorizonGlow * 0.55, (1.0 - ly) * 0.55);
+            float ripple = sin(uv.x * 160.0 + uTime * 2.2) * cos(uv.y * 220.0 - uTime * 1.4);
+            float pathWidth = 0.035 + ly * 0.08;
+            float moonPath = exp(-pow((uv.x - 0.525) / pathWidth, 2.0));
+            float sparkle = smoothstep(0.25, 0.85, ripple * 0.5 + 0.5);
+            lakeCol += mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.9, 0.72), day) * moonPath * sparkle * 0.48;
+            col = lakeCol;
+          }
+
+          // 4. 近岸柔和深色针叶松林轮廓 + 几星远岸人家暖灯
+          float forestWave = 0.18 + noise1D(uv.x * 26.0) * 0.055 + abs(sin(uv.x * 160.0)) * 0.028;
+          if (uv.y < forestWave) {
+            vec3 fCol = mix(vec3(0.04, 0.065, 0.12), vec3(0.11, 0.17, 0.20), day);
+            col = fCol;
+            // 零星远岸暖黄微灯
+            float lampCell = floor(uv.x * 65.0);
+            float lRnd = hash11(lampCell * 3.7);
+            if (lRnd > 0.84) {
+              vec2 lp = vec2((lampCell + 0.5) / 65.0, forestWave - 0.022 - hash11(lampCell) * 0.016);
+              float dLamp = length((uv - lp) * vec2(1.8, 1.0));
+              col += vec3(1.0, 0.72, 0.36) * exp(-dLamp * 280.0) * uNightFactor * 1.4;
+            }
+          }
+
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -513,82 +632,6 @@ export function createDeskEnvironment(textures) {
   sunSprite.position.set(-4.0, 12.2, -12.0);
   vistaGroup.add(sunSprite);
 
-  // 多层雪山与远景湖泊剪影（禁用 fog 保留深邃蓝调层次）
-  function buildMountainLayer(peaks, baseH, colorHex, zPos) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-42, 0);
-    peaks.forEach(([px, py]) => shape.lineTo(px, baseH + py));
-    shape.lineTo(42, 0);
-    shape.closePath();
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, fog: false });
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
-    mesh.position.set(0, 0, zPos);
-    return { mesh, mat };
-  }
-
-  const farMountains = buildMountainLayer(
-    [
-      [-36, 7.5],
-      [-26, 12.2],
-      [-18, 8.6],
-      [-10, 13.8],
-      [-3, 9.4],
-      [2.6, 14.5],
-      [9.5, 9.1],
-      [16.5, 13.4],
-      [25, 10.6],
-      [35, 8.2],
-    ],
-    2.0,
-    '#2a3958',
-    -11.2
-  );
-  const midMountains = buildMountainLayer(
-    [
-      [-38, 4.2],
-      [-28, 8.4],
-      [-19, 5.6],
-      [-11, 8.9],
-      [-2.5, 5.2],
-      [6.2, 8.6],
-      [14.5, 6.2],
-      [23.5, 9.1],
-      [34, 5.4],
-    ],
-    1.2,
-    '#1f2d47',
-    -9.2
-  );
-  // 近景针叶林带剪影
-  const treePeaks = [];
-  for (let x = -34; x <= 34; x += 1.6) {
-    const h = 1.6 + Math.abs(Math.sin(x * 0.43)) * 2.2 + ((Math.floor(x) * 13) % 3) * 0.45;
-    treePeaks.push([x, h], [x + 0.75, 0.75]);
-  }
-  const nearForest = buildMountainLayer(treePeaks, 0.2, '#131d30', -6.8);
-
-  // 远景湖面反光带（同样禁用 fog）
-  const lakePlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(66, 4.2),
-    new THREE.MeshBasicMaterial({ color: '#2c4168', transparent: true, opacity: 0.78, fog: false })
-  );
-  lakePlane.position.set(0, 1.8, -8.1);
-
-  const lakeShimmer = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: textures.softParticle,
-      color: '#cfe2ff',
-      transparent: true,
-      opacity: 0.32,
-      fog: false,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  lakeShimmer.scale.set(14, 2.2, 1);
-  lakeShimmer.position.set(2.4, 2.0, -7.8);
-
-  vistaGroup.add(farMountains.mesh, midMountains.mesh, lakePlane, lakeShimmer, nearForest.mesh);
   group.add(vistaGroup);
 
   // ========== 8. 窗外斜射体积光束（受底部“窗外光束”开关控制） ==========
@@ -664,7 +707,7 @@ export function createDeskEnvironment(textures) {
         sp.material.opacity = Math.sin(p * Math.PI) * (0.14 + night * 0.08);
       });
 
-      // 2. 窗外天空、星月、雪山与光束随昼夜联动
+      // 2. 窗外 GLSL 大气透视雪山湖泊、星月与光束随昼夜四季联动
       skyUniforms.uTopColor.value.setRGB(dl.skyTop[0] / 255, dl.skyTop[1] / 255, dl.skyTop[2] / 255);
       skyUniforms.uBottomColor.value.setRGB(
         dl.skyBottom[0] / 255,
@@ -672,33 +715,12 @@ export function createDeskEnvironment(textures) {
         dl.skyBottom[2] / 255
       );
       skyUniforms.uNightFactor.value = night;
+      skyUniforms.uWinter.value = state.season === 'winter' ? 1.0 : 0.28;
+      skyUniforms.uTime.value = t;
 
       starMat.opacity = Math.max(0, (night - 0.35) * 1.35) * (0.85 + Math.sin(t * 1.8) * 0.15);
 
-      const isWinter = state.season === 'winter';
       const dayLightMix = 1 - night;
-      const snowLift = isWinter ? 0.04 + dayLightMix * 0.16 : 0.0;
-
-      farMountains.mat.color.setRGB(
-        0.1 + dayLightMix * 0.48 + snowLift,
-        0.15 + dayLightMix * 0.5 + snowLift,
-        0.26 + dayLightMix * 0.45 + snowLift
-      );
-      midMountains.mat.color.setRGB(
-        0.07 + dayLightMix * 0.38 + snowLift * 0.8,
-        0.11 + dayLightMix * 0.4 + snowLift * 0.8,
-        0.2 + dayLightMix * 0.36 + snowLift * 0.8
-      );
-      nearForest.mat.color.setRGB(
-        0.04 + dayLightMix * 0.22 + snowLift * 0.4,
-        0.07 + dayLightMix * 0.26 + snowLift * 0.4,
-        0.12 + dayLightMix * 0.23 + snowLift * 0.4
-      );
-      lakePlane.material.color.setRGB(
-        0.12 + dayLightMix * 0.48,
-        0.19 + dayLightMix * 0.49,
-        0.34 + dayLightMix * 0.42
-      );
 
       // 月亮与太阳可见度与轨迹（稳稳挂在窗外中上部雪峰之上）
       moonGroup.visible = night > 0.25;
