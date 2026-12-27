@@ -40,7 +40,7 @@ export function createCameraInteraction({
   // 键盘按键状态
   const keys = new Set();
 
-  function flyTo(posArr, targetArr, duration = 0.95) {
+  function flyTo(posArr, targetArr, duration = 0.62) {
     followedResident = null;
     if (onResidentSelect) onResidentSelect(null);
     flyAnim = {
@@ -168,7 +168,7 @@ export function createCameraInteraction({
   const tmpForward = new THREE.Vector3();
   const tmpRight = new THREE.Vector3();
   const tmpMove = new THREE.Vector3();
-  const followOffset = new THREE.Vector3(-1.35, 1.35, 1.85);
+  const followOffset = new THREE.Vector3(-1.4, 1.95, 2.85);
   const tmpDesiredTarget = new THREE.Vector3();
   const tmpDesiredPos = new THREE.Vector3();
 

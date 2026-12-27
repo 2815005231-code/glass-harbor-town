@@ -304,13 +304,13 @@ export function createLighthouse(textures) {
       // 灯塔光束优雅缓慢旋转
       beamPivot.rotation.y += dt * 0.38;
 
-      // 光束强度随夜色平滑切换（白天隐退，黄昏/夜晚灿烂）
+      // 光束强度随夜色平滑切换（白天隐退，黄昏/夜晚通透温暖）
       const active = Math.max(0.06, night);
-      beamUniforms.uOpacity.value = active * (0.22 + (state.seaFog ? 0.07 : 0));
-      lampCoreMat.emissiveIntensity = 0.6 + active * 3.4;
-      beaconPoint.intensity = active * 7.5;
-      spotLight.intensity = active * 18;
-      winGlowMat.emissiveIntensity = 0.25 + active * 1.65;
+      beamUniforms.uOpacity.value = active * (0.2 + (state.seaFog ? 0.05 : 0));
+      lampCoreMat.emissiveIntensity = 0.5 + active * 2.1;
+      beaconPoint.intensity = active * 4.5;
+      spotLight.intensity = active * 14;
+      winGlowMat.emissiveIntensity = 0.18 + active * 1.05;
 
       // 风向旗随风摆动
       flag.rotation.y = Math.sin(t * (3.5 + state.weather.windStrength * 3)) * 0.28;

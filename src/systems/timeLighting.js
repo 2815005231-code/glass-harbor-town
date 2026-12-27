@@ -42,26 +42,26 @@ export function createTimeLighting({ renderer, scene, camera }) {
   keyLight.shadow.normalBias = 0.025;
   scene.add(keyLight);
 
-  // 4. 半球天光与柔和正面冷暖补光（避免背光面死黑）
-  const hemiLight = new THREE.HemisphereLight('#5c74a8', '#241e22', 0.68);
+  // 4. 半球天光与柔和正面冷暖补光（保留深邃夜景暗部对比）
+  const hemiLight = new THREE.HemisphereLight('#40588a', '#161216', 0.4);
   scene.add(hemiLight);
 
-  const rimFillLight = new THREE.DirectionalLight('#6b88be', 0.38);
+  const rimFillLight = new THREE.DirectionalLight('#4e6ea8', 0.24);
   rimFillLight.position.set(-10, 8, 12);
   scene.add(rimFillLight);
 
-  // 桌面玻璃盒内部柔和烘托微光（保证夜晚时水下珊瑚和房屋轮廓通透不黑糊）
-  const boxAmbientFill = new THREE.PointLight('#7da7d9', 3.2, 16, 1.5);
-  boxAmbientFill.position.set(0.5, 5.2, 4.2);
+  // 桌面玻璃盒内部柔和烘托微光（提亮水下剖面而不冲淡阴影）
+  const boxAmbientFill = new THREE.PointLight('#6492c8', 1.8, 14, 1.8);
+  boxAmbientFill.position.set(1.2, 4.6, 5.2);
   scene.add(boxAmbientFill);
 
-  // 5. 后期处理管线：RenderPass -> UnrealBloomPass -> BokehPass(默认关闭) -> OutputPass
+  // 5. 后期处理管线：RenderPass -> UnrealBloomPass(高阈值克制泛光) -> BokehPass -> OutputPass
   const composer = new EffectComposer(renderer);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
   const size = new THREE.Vector2(window.innerWidth, window.innerHeight);
-  const bloomPass = new UnrealBloomPass(size, 0.36, 0.55, 0.84);
+  const bloomPass = new UnrealBloomPass(size, 0.25, 0.42, 1.08);
   composer.addPass(bloomPass);
 
   const bokehPass = new BokehPass(scene, camera, {
@@ -117,11 +117,11 @@ export function createTimeLighting({ renderer, scene, camera }) {
       );
       hemiLight.intensity = dl.hemiIntensity * (0.75 + 0.25 * w.lightDim);
 
-      scene.environmentIntensity = 0.24 + (1 - night) * 0.28;
-      boxAmbientFill.intensity = 1.4 + night * 2.4;
+      scene.environmentIntensity = 0.16 + (1 - night) * 0.24;
+      boxAmbientFill.intensity = 0.75 + night * 1.15;
 
       fog.color.setRGB(dl.fogColor[0] / 255, dl.fogColor[1] / 255, dl.fogColor[2] / 255);
-      fog.density = w.fogDensity * (state.seaFog ? 1.0 : 0.45);
+      fog.density = w.fogDensity * (state.seaFog ? 1.0 : 0.4);
       scene.background.copy(fog.color);
 
       bloomPass.strength = dl.bloomStrength * (0.85 + 0.15 * w.lightDim);

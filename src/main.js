@@ -36,7 +36,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 host.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 140);
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 140);
 
 // 2. 全局运行状态（默认：视频经典 17:59 暮蓝冬夜晴朗状态）
 const state = {

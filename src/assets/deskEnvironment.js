@@ -37,7 +37,8 @@ export function createDeskEnvironment(textures) {
 
   // ========== 2. 左侧热气透明玻璃茶杯 + 深蓝茶托 + 茶叶 + 热气粒子 ==========
   const teaGroup = new THREE.Group();
-  teaGroup.position.set(-8.6, deskY, 2.2);
+  teaGroup.position.set(-7.35, deskY, 2.35);
+  teaGroup.scale.setScalar(0.86);
 
   // 深蓝釉面茶托
   const saucerMat = new THREE.MeshStandardMaterial({
@@ -102,11 +103,11 @@ export function createDeskEnvironment(textures) {
 
   // 温润琥珀绿茶液面与茶汤体
   const teaLiquidMat = new THREE.MeshPhysicalMaterial({
-    color: '#9c7834',
-    emissive: '#332208',
-    emissiveIntensity: 0.25,
+    color: '#8a5d1c',
+    emissive: '#291704',
+    emissiveIntensity: 0.18,
     transparent: true,
-    opacity: 0.68,
+    opacity: 0.76,
     roughness: 0.12,
     metalness: 0.02,
     depthWrite: false,
@@ -155,8 +156,9 @@ export function createDeskEnvironment(textures) {
 
   // ========== 3. 两本叠放精装厚古书 + 复古铁艺网格暖光台灯 ==========
   const booksGroup = new THREE.Group();
-  booksGroup.position.set(-9.4, deskY, -2.5);
+  booksGroup.position.set(-8.15, deskY, -1.9);
   booksGroup.rotation.y = 0.24;
+  booksGroup.scale.setScalar(0.88);
 
   const pageMat = new THREE.MeshStandardMaterial({ color: '#d7cab2', roughness: 0.88 });
   const bookCoverMat1 = new THREE.MeshStandardMaterial({
@@ -196,9 +198,10 @@ export function createDeskEnvironment(textures) {
   booksGroup.add(bottomBook, topBook);
   group.add(booksGroup);
 
-  // 复古铁艺网格暖光台灯（位于古书后方偏右，还原视频中温暖柔和的圆拱灯）
+  // 复古铁艺网格暖光台灯（位于古书后方，柔和暖光绝不过曝）
   const deskLampGroup = new THREE.Group();
-  deskLampGroup.position.set(-8.6, deskY, -6.1);
+  deskLampGroup.position.set(-7.55, deskY, -5.05);
+  deskLampGroup.scale.setScalar(0.82);
 
   const lampBase = new THREE.Mesh(
     new THREE.CylinderGeometry(1.45, 1.75, 0.32, 24),
@@ -208,10 +211,10 @@ export function createDeskEnvironment(textures) {
   deskLampGroup.add(lampBase);
 
   const lampShadeMat = new THREE.MeshStandardMaterial({
-    color: '#ffe8bd',
-    emissive: '#ffbe6b',
-    emissiveIntensity: 1.05,
-    roughness: 0.65,
+    color: '#f2d39c',
+    emissive: '#e59a45',
+    emissiveIntensity: 0.55,
+    roughness: 0.72,
   });
   const lampShade = new THREE.Mesh(
     new THREE.SphereGeometry(1.85, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.65),
@@ -236,15 +239,15 @@ export function createDeskEnvironment(textures) {
   lampHandle.position.y = 3.55;
   deskLampGroup.add(lampHandle);
 
-  // 台灯暖光光源（照亮左侧古书、茶杯与玻璃盒左壁）
-  const deskLampLight = new THREE.PointLight('#ffbd72', 14, 24, 1.5);
-  deskLampLight.position.set(0.4, 2.6, 0.8);
+  // 台灯暖光光源（克制柔和照亮古书与茶杯）
+  const deskLampLight = new THREE.PointLight('#ffa44c', 6.5, 18, 1.8);
+  deskLampLight.position.set(0.4, 2.4, 0.8);
   deskLampGroup.add(deskLampLight);
   group.add(deskLampGroup);
 
   // ========== 4. 左前方羊皮海图 + 黄铜怀表罗盘 ==========
   const mapPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.2, 5.2),
+    new THREE.PlaneGeometry(6.4, 4.6),
     new THREE.MeshStandardMaterial({
       map: textures.nauticalMap,
       roughness: 0.86,
@@ -253,12 +256,13 @@ export function createDeskEnvironment(textures) {
   );
   mapPlane.rotation.x = -Math.PI / 2;
   mapPlane.rotation.z = 0.22;
-  mapPlane.position.set(-8.8, deskY + 0.015, 7.1);
+  mapPlane.position.set(-7.6, deskY + 0.015, 6.2);
   mapPlane.receiveShadow = true;
   group.add(mapPlane);
 
   const compassGroup = new THREE.Group();
-  compassGroup.position.set(-8.2, deskY + 0.16, 6.7);
+  compassGroup.position.set(-7.0, deskY + 0.16, 5.9);
+  compassGroup.scale.setScalar(0.88);
   const compassBody = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.28, 0.28, 32), brassMat);
   compassBody.castShadow = true;
   const compassFace = new THREE.Mesh(
@@ -276,7 +280,8 @@ export function createDeskEnvironment(textures) {
 
   // ========== 5. 右侧蓝黑玻璃墨水瓶 + 黑金钢笔 ==========
   const inkGroup = new THREE.Group();
-  inkGroup.position.set(8.9, deskY, 1.4);
+  inkGroup.position.set(7.65, deskY, 1.6);
+  inkGroup.scale.setScalar(0.86);
 
   const inkGlassMat = new THREE.MeshPhysicalMaterial({
     color: '#102446',
@@ -305,8 +310,9 @@ export function createDeskEnvironment(textures) {
 
   // 黑金钢笔横置桌面右侧前方
   const penGroup = new THREE.Group();
-  penGroup.position.set(7.8, deskY + 0.24, 5.4);
-  penGroup.rotation.y = 0.26;
+  penGroup.position.set(6.75, deskY + 0.22, 4.95);
+  penGroup.rotation.y = 0.22;
+  penGroup.scale.setScalar(0.88);
 
   const penDarkMat = new THREE.MeshStandardMaterial({
     color: '#171d29',
@@ -344,13 +350,13 @@ export function createDeskEnvironment(textures) {
   sill.position.set(0, 0.4, 0.2);
   windowGroup.add(leftWall, rightWall, sill);
 
-  // 窗格纵横木框（宽 28 × 高 21）
+  // 窗格纵横木框（宽 28 × 高 16.5，确保全景时顶檐串灯完整入框）
   const winW = 28;
-  const winH = 21;
+  const winH = 16.5;
   const topFrame = new THREE.Mesh(new THREE.BoxGeometry(winW + 1.2, 0.75, 0.9), frameMat);
   topFrame.position.set(0, winH, 0);
   const midHFrame = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.42, 0.55), frameMat);
-  midHFrame.position.set(0, winH * 0.56, 0);
+  midHFrame.position.set(0, winH * 0.58, 0);
   windowGroup.add(topFrame, midHFrame);
 
   [-winW / 2, -winW / 6, winW / 6, winW / 2].forEach((x, idx) => {
@@ -441,52 +447,54 @@ export function createDeskEnvironment(textures) {
   skyPlane.position.set(0, 14, -14);
   vistaGroup.add(skyPlane);
 
-  // 星空点阵（夜晚闪耀，白天自动淡出）
-  const starCount = 260;
+  // 星空点阵（夜晚闪耀，禁用 fog 保持纯粹深蓝夜空对比）
+  const starCount = 320;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 64;
-    starPos[i * 3 + 1] = 7.5 + Math.random() * 24;
+    starPos[i * 3] = (Math.random() - 0.5) * 60;
+    starPos[i * 3 + 1] = 6.5 + Math.random() * 18;
     starPos[i * 3 + 2] = -12.8;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
     color: '#e8f1ff',
-    size: 0.26,
+    size: 0.34,
     map: textures.softParticle,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.92,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending,
   });
   const stars = new THREE.Points(starGeo, starMat);
   vistaGroup.add(stars);
 
-  // 月亮（带柔和光晕）与太阳
+  // 月亮（带柔和光晕，禁用 fog 确保清晰挂于雪峰之上）
   const moonGroup = new THREE.Group();
   const moonDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(1.55, 32),
-    new THREE.MeshBasicMaterial({ color: '#f3f5fc' })
+    new THREE.CircleGeometry(1.45, 32),
+    new THREE.MeshBasicMaterial({ color: '#f3f6ff', fog: false })
   );
   const moonShadow = new THREE.Mesh(
-    new THREE.CircleGeometry(1.38, 32),
-    new THREE.MeshBasicMaterial({ color: '#212e50', transparent: true, opacity: 0.88 })
+    new THREE.CircleGeometry(1.3, 32),
+    new THREE.MeshBasicMaterial({ color: '#131d38', transparent: true, opacity: 0.92, fog: false })
   );
-  moonShadow.position.set(0.55, 0.18, 0.02);
+  moonShadow.position.set(0.55, 0.16, 0.02);
   const moonHalo = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: textures.softParticle,
-      color: '#a8c6ff',
+      color: '#9ec0ff',
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.42,
+      fog: false,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
-  moonHalo.scale.set(9.5, 9.5, 1);
+  moonHalo.scale.set(9.2, 9.2, 1);
   moonGroup.add(moonDisc, moonShadow, moonHalo);
-  moonGroup.position.set(2.4, 15.6, -12.2);
+  moonGroup.position.set(2.2, 11.4, -12.2);
   vistaGroup.add(moonGroup);
 
   const sunSprite = new THREE.Sprite(
@@ -495,22 +503,23 @@ export function createDeskEnvironment(textures) {
       color: '#ffe2a8',
       transparent: true,
       opacity: 0,
+      fog: false,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
   sunSprite.scale.set(11, 11, 1);
-  sunSprite.position.set(-4.0, 14.5, -12.0);
+  sunSprite.position.set(-4.0, 12.2, -12.0);
   vistaGroup.add(sunSprite);
 
-  // 多层雪山与远景湖泊剪影（通过自定义 2D Shape 构建锐利层次山峰）
+  // 多层雪山与远景湖泊剪影（禁用 fog 保留深邃蓝调层次）
   function buildMountainLayer(peaks, baseH, colorHex, zPos) {
     const shape = new THREE.Shape();
     shape.moveTo(-42, 0);
     peaks.forEach(([px, py]) => shape.lineTo(px, baseH + py));
     shape.lineTo(42, 0);
     shape.closePath();
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, fog: false });
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
     mesh.position.set(0, 0, zPos);
     return { mesh, mat };
@@ -557,10 +566,10 @@ export function createDeskEnvironment(textures) {
   }
   const nearForest = buildMountainLayer(treePeaks, 0.2, '#131d30', -6.8);
 
-  // 远景湖面反光带
+  // 远景湖面反光带（同样禁用 fog）
   const lakePlane = new THREE.Mesh(
     new THREE.PlaneGeometry(66, 4.2),
-    new THREE.MeshBasicMaterial({ color: '#394f78', transparent: true, opacity: 0.72 })
+    new THREE.MeshBasicMaterial({ color: '#2c4168', transparent: true, opacity: 0.78, fog: false })
   );
   lakePlane.position.set(0, 1.8, -8.1);
 
@@ -570,6 +579,7 @@ export function createDeskEnvironment(textures) {
       color: '#cfe2ff',
       transparent: true,
       opacity: 0.32,
+      fog: false,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -665,53 +675,53 @@ export function createDeskEnvironment(textures) {
       starMat.opacity = Math.max(0, (night - 0.35) * 1.35) * (0.85 + Math.sin(t * 1.8) * 0.15);
 
       const isWinter = state.season === 'winter';
-      const snowLift = isWinter ? 0.16 : 0.0;
       const dayLightMix = 1 - night;
+      const snowLift = isWinter ? 0.04 + dayLightMix * 0.16 : 0.0;
 
       farMountains.mat.color.setRGB(
-        0.16 + dayLightMix * 0.44 + snowLift,
-        0.22 + dayLightMix * 0.46 + snowLift,
-        0.34 + dayLightMix * 0.42 + snowLift
+        0.1 + dayLightMix * 0.48 + snowLift,
+        0.15 + dayLightMix * 0.5 + snowLift,
+        0.26 + dayLightMix * 0.45 + snowLift
       );
       midMountains.mat.color.setRGB(
-        0.11 + dayLightMix * 0.36 + snowLift * 0.8,
-        0.16 + dayLightMix * 0.38 + snowLift * 0.8,
-        0.26 + dayLightMix * 0.35 + snowLift * 0.8
+        0.07 + dayLightMix * 0.38 + snowLift * 0.8,
+        0.11 + dayLightMix * 0.4 + snowLift * 0.8,
+        0.2 + dayLightMix * 0.36 + snowLift * 0.8
       );
       nearForest.mat.color.setRGB(
-        0.07 + dayLightMix * 0.2 + snowLift * 0.45,
-        0.11 + dayLightMix * 0.25 + snowLift * 0.45,
-        0.17 + dayLightMix * 0.22 + snowLift * 0.45
+        0.04 + dayLightMix * 0.22 + snowLift * 0.4,
+        0.07 + dayLightMix * 0.26 + snowLift * 0.4,
+        0.12 + dayLightMix * 0.23 + snowLift * 0.4
       );
       lakePlane.material.color.setRGB(
-        0.2 + dayLightMix * 0.45,
-        0.29 + dayLightMix * 0.46,
-        0.44 + dayLightMix * 0.38
+        0.12 + dayLightMix * 0.48,
+        0.19 + dayLightMix * 0.49,
+        0.34 + dayLightMix * 0.42
       );
 
-      // 月亮与太阳可见度与轨迹
+      // 月亮与太阳可见度与轨迹（稳稳挂在窗外中上部雪峰之上）
       moonGroup.visible = night > 0.25;
-      moonHalo.material.opacity = night * 0.48;
-      moonGroup.position.y = 11.5 + Math.max(0, dl.moonElevation) * 0.11;
+      moonHalo.material.opacity = night * 0.46;
+      moonGroup.position.set(1.8, 7.6 + Math.max(0, dl.moonElevation) * 0.045, -12.2);
 
       sunSprite.visible = dayLightMix > 0.2;
-      sunSprite.material.opacity = dayLightMix * 0.58;
-      sunSprite.position.y = 9.5 + Math.max(0, dl.sunElevation) * 0.14;
+      sunSprite.material.opacity = dayLightMix * 0.54;
+      sunSprite.position.y = 8.6 + Math.max(0, dl.sunElevation) * 0.08;
 
       // 窗外体积光束颜色（夜晚冰蓝月光，白天柔暖日光）
       if (night > 0.5) {
         beamUniforms.uColor.value.set('#9ec6ff');
-        beamUniforms.uOpacity.value = 0.15 * state.weather.lightDim;
+        beamUniforms.uOpacity.value = 0.13 * state.weather.lightDim;
       } else {
         beamUniforms.uColor.value.set('#ffe4b8');
-        beamUniforms.uOpacity.value = 0.13 * state.weather.lightDim;
+        beamUniforms.uOpacity.value = 0.11 * state.weather.lightDim;
       }
 
-      // 桌灯与窗楣串灯随夜色渐亮
-      const lampOn = 0.3 + night * 0.85;
-      deskLampLight.intensity = 14 * lampOn;
-      lampShadeMat.emissiveIntensity = 0.45 + night * 0.9;
-      bulbMat.emissiveIntensity = 0.6 + night * 2.0 + Math.sin(t * 2.4) * 0.15;
+      // 桌灯与窗楣串灯随夜色渐亮（柔和克制不过曝）
+      const lampOn = 0.25 + night * 0.75;
+      deskLampLight.intensity = 6.5 * lampOn;
+      lampShadeMat.emissiveIntensity = 0.22 + night * 0.52;
+      bulbMat.emissiveIntensity = 0.4 + night * 1.45 + Math.sin(t * 2.4) * 0.1;
     },
   };
 }

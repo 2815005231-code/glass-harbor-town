@@ -199,10 +199,10 @@ export function createHousesPlaza(textures) {
     });
 
     const winGlowMat = new THREE.MeshStandardMaterial({
-      color: '#fff1cc',
-      emissive: '#ffba52',
-      emissiveIntensity: 1.4 + (idx % 3) * 0.18,
-      roughness: 0.18,
+      color: '#ffdf9e',
+      emissive: '#e59436',
+      emissiveIntensity: 0.9 + (idx % 3) * 0.1,
+      roughness: 0.28,
     });
     windowMats.push(winGlowMat);
 
@@ -452,7 +452,7 @@ export function createHousesPlaza(textures) {
     group.add(lamp);
 
     if (i < 2) {
-      const pl = new THREE.PointLight('#ffbd66', 4.6, 5.8, 1.9);
+      const pl = new THREE.PointLight('#ffaa4f', 2.2, 5.2, 2.0);
       pl.position.set(sx, sy + 0.95, sz);
       group.add(pl);
       plazaPointLights.push(pl);
@@ -620,15 +620,15 @@ export function createHousesPlaza(textures) {
       const night = state.daylight.nightFactor;
       const wind = state.weather.windStrength;
 
-      // 窗灯、街灯与串灯随昼夜平滑亮灭
-      const winEm = 0.18 + night * 1.65;
+      // 窗灯、街灯与串灯随昼夜平滑亮灭（温润琥珀暖光绝不刺眼过曝）
+      const winEm = 0.12 + night * 0.96;
       windowMats.forEach((m, i) => {
-        m.emissiveIntensity = winEm + Math.sin(t * 1.6 + i) * 0.06 * night;
+        m.emissiveIntensity = winEm + Math.sin(t * 1.6 + i) * 0.04 * night;
       });
-      streetLampBulbMat.emissiveIntensity = 0.25 + night * 2.2;
-      garlandMat.emissiveIntensity = 0.22 + night * 2.1;
+      streetLampBulbMat.emissiveIntensity = 0.2 + night * 1.45;
+      garlandMat.emissiveIntensity = 0.18 + night * 1.38;
       plazaPointLights.forEach((pl) => {
-        pl.intensity = 0.35 + night * 4.8;
+        pl.intensity = 0.25 + night * 2.15;
       });
 
       // 烟囱炊烟随风飘散

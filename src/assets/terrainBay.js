@@ -116,8 +116,8 @@ export function createTerrainBay(textures) {
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     bumpMap: textures.cliffRock.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.88,
+    bumpScale: 0.11,
+    roughness: 0.9,
     metalness: 0.03,
   });
   const terrainMesh = new THREE.Mesh(topGeo, terrainMat);
@@ -161,12 +161,12 @@ export function createTerrainBay(textures) {
       const wz = isXFixed ? coord : fixedVal;
       const topY = getTerrainHeight(wx, wz);
 
-      // 顶边点 (y = topY), 底边点 (y = 0)
+      // 顶边点 (y = topY -> 贴图顶部 v=1.0 深棕腐殖土), 底边点 (y = 0 -> 贴图底部 v=0.0 深蓝基岩)
       positions.push(wx, topY, wz);
-      uvs.push(u, 1 - Math.min(1, topY / 3.4));
+      uvs.push(u, 1.0);
 
       positions.push(wx, 0, wz);
-      uvs.push(u, 1);
+      uvs.push(u, 0.0);
     }
 
     for (let i = 0; i < steps; i++) {
@@ -216,7 +216,7 @@ export function createTerrainBay(textures) {
   bottomCap.position.y = 0.01;
   group.add(bottomCap);
 
-  // ========== 3. 灯塔悬崖底部拱形海蚀洞 + 发光水晶 ==========
+  // ========== 3. 灯塔悬崖棱角礁石堆叠 + 拱形海蚀洞 + 发光水晶 ==========
   const caveGroup = new THREE.Group();
   caveGroup.position.set(2.85, waterY - 0.08, 1.38);
   caveGroup.rotation.y = -0.35;
@@ -224,38 +224,82 @@ export function createTerrainBay(textures) {
   const caveRockMat = new THREE.MeshStandardMaterial({
     map: textures.cliffRock.map,
     bumpMap: textures.cliffRock.bumpMap,
-    bumpScale: 0.08,
-    color: '#5f6874',
-    roughness: 0.9,
+    bumpScale: 0.12,
+    color: '#5c6673',
+    roughness: 0.92,
   });
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.28, 10, 18, Math.PI), caveRockMat);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.24, 7, 14, Math.PI), caveRockMat);
   arch.castShadow = true;
   arch.receiveShadow = true;
   const caveDark = new THREE.Mesh(
     new THREE.CircleGeometry(0.58, 16, 0, Math.PI),
-    new THREE.MeshBasicMaterial({ color: '#0c1118' })
+    new THREE.MeshBasicMaterial({ color: '#0a0f16' })
   );
   caveDark.position.z = -0.05;
 
-  // 洞顶神秘粉紫微光小晶簇（完美还原视频灯塔崖底海蚀洞那一点魔幻粉光！）
+  // 环绕海蚀洞的错落棱角岩石块（彻底消除光滑半圆环塑料感）
+  const archBoulders = [
+    [-0.72, 0.16, 0.08, 0.34, 1.1, 0.85, 0.9],
+    [-0.58, 0.56, 0.04, 0.3, 1.1, 0.78, 0.85],
+    [-0.18, 0.82, 0.02, 0.32, 1.35, 0.7, 0.9],
+    [0.24, 0.8, 0.05, 0.3, 1.25, 0.72, 0.9],
+    [0.62, 0.52, 0.06, 0.32, 1.05, 0.82, 0.88],
+    [0.74, 0.14, 0.1, 0.36, 1.15, 0.85, 0.9],
+  ];
+  archBoulders.forEach(([bx, by, bz, r, sx, sy, sz], i) => {
+    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), caveRockMat);
+    b.position.set(bx, by, bz);
+    b.scale.set(sx, sy, sz);
+    b.rotation.set(i * 0.5, i * 0.9, i * 0.3);
+    b.castShadow = true;
+    b.receiveShadow = true;
+    caveGroup.add(b);
+  });
+
+  // 洞顶神秘粉紫微光小晶簇
   const crystalMat = new THREE.MeshStandardMaterial({
     color: '#ff96d2',
-    emissive: '#ff5eb8',
-    emissiveIntensity: 1.8,
-    roughness: 0.2,
+    emissive: '#f052aa',
+    emissiveIntensity: 1.35,
+    roughness: 0.22,
   });
   const crystal1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), crystalMat);
   crystal1.scale.set(0.6, 1.5, 0.6);
-  crystal1.position.set(0.05, 0.56, 0.12);
+  crystal1.position.set(0.05, 0.54, 0.12);
   const crystal2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), crystalMat);
   crystal2.scale.set(0.6, 1.3, 0.6);
-  crystal2.position.set(-0.08, 0.52, 0.15);
+  crystal2.position.set(-0.08, 0.5, 0.15);
   crystal2.rotation.z = 0.35;
-  const caveGlow = new THREE.PointLight('#ff7ac8', 1.6, 2.8, 2);
+  const caveGlow = new THREE.PointLight('#ff7ac8', 1.1, 2.4, 2);
   caveGlow.position.set(0, 0.45, 0.35);
 
   caveGroup.add(arch, caveDark, crystal1, crystal2, caveGlow);
   group.add(caveGroup);
+
+  // 灯塔悬崖与水岸周围的立体嶙峋礁石块群（紧密嵌合崖坡）
+  const cliffBoulders = [
+    [1.68, 1.72, 0.78, 0.38],
+    [2.12, 2.08, 0.62, 0.42],
+    [3.52, 1.98, 1.18, 0.42],
+    [4.08, 1.72, 1.52, 0.4],
+    [4.42, 1.38, 1.94, 0.38],
+    [3.88, 1.24, 2.12, 0.34],
+    [1.92, 1.32, 1.22, 0.34],
+    [-1.42, 1.52, 2.24, 0.34],
+    [-1.08, 1.22, 2.86, 0.3],
+    [-0.78, 1.12, 3.65, 0.28],
+    [2.65, 2.25, 0.52, 0.38],
+    [3.38, 2.28, 0.62, 0.38],
+  ];
+  cliffBoulders.forEach(([bx, by, bz, r], i) => {
+    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), caveRockMat);
+    b.position.set(bx, by, bz);
+    b.scale.set(1.25, 0.82, 1.05);
+    b.rotation.set(i * 0.7, i * 1.1, i * 0.4);
+    b.castShadow = true;
+    b.receiveShadow = true;
+    group.add(b);
+  });
 
   // ========== 4. 透视海湾水体（动态波浪顶面 + 玻璃侧面水体剖面 + 冬日浮冰） ==========
   const waterTopGeo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 64, 64);
@@ -275,18 +319,17 @@ export function createTerrainBay(textures) {
   waterTopGeo.computeVertexNormals();
 
   const waterTopMat = new THREE.MeshPhysicalMaterial({
-    color: '#3e84a8',
-    emissive: '#0e283a',
-    emissiveIntensity: 0.32,
+    color: '#256c8e',
+    emissive: '#0a2234',
+    emissiveIntensity: 0.26,
     bumpMap: textures.waterBump,
-    bumpScale: 0.035,
-    roughness: 0.12,
-    metalness: 0.08,
-    transmission: 0.0,
+    bumpScale: 0.045,
+    roughness: 0.22,
+    metalness: 0.06,
     transparent: true,
-    opacity: 0.68,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.08,
+    opacity: 0.66,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.16,
     depthWrite: false,
   });
   const waterSurface = new THREE.Mesh(waterTopGeo, waterTopMat);
@@ -608,9 +651,9 @@ export function createTerrainBay(textures) {
         d.tail.rotation.y = Math.sin(t * 14 + d.phase) * 0.35;
       });
 
-      // 柱灯夜色亮度
-      postLightMat.emissiveIntensity = 0.2 + state.daylight.nightFactor * 1.8;
-      caveGlow.intensity = 0.8 + state.daylight.nightFactor * 1.4 + Math.sin(t * 2.5) * 0.2;
+      // 柱灯夜色亮度（柔和暖金不过曝）
+      postLightMat.emissiveIntensity = 0.2 + state.daylight.nightFactor * 1.15;
+      caveGlow.intensity = 0.55 + state.daylight.nightFactor * 0.95 + Math.sin(t * 2.5) * 0.15;
     },
   };
 }

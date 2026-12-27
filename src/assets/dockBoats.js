@@ -117,8 +117,8 @@ export function createDockBoats() {
   barrel1.position.set(-0.22, deckY + 0.11, 2.28);
   group.add(crate1, crate2, barrel1);
 
-  // 码头暖光小灯点光源
-  const dockLight = new THREE.PointLight('#ffbe6a', 3.4, 5.5, 2);
+  // 码头暖光小灯点光源（柔和暖金，防在水面产生刺眼反光白斑）
+  const dockLight = new THREE.PointLight('#ffae52', 1.8, 4.6, 2.0);
   dockLight.position.set(0.95, deckY + 0.65, 2.35);
   group.add(dockLight);
 
@@ -214,15 +214,36 @@ export function createDockBoats() {
   sailboat2.rotation.y = 0.55;
   sailboat2.userData = { baseY: waterY - 0.01, phase: 2.2, baseRotY: 0.55 };
 
-  // 海蚀洞口小划艇（对照视频 00:10 洞口小木船）
-  const rowboat = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
-    new THREE.MeshStandardMaterial({ color: '#6b4128', roughness: 0.8, side: THREE.DoubleSide })
+  // 海蚀洞口尖头小划艇（双尖木舟 + 坐板）
+  const rowboat = new THREE.Group();
+  const rbShape = new THREE.Shape();
+  rbShape.moveTo(0, -0.26);
+  rbShape.quadraticCurveTo(0.11, -0.06, 0.1, 0.08);
+  rbShape.quadraticCurveTo(0.08, 0.22, 0, 0.26);
+  rbShape.quadraticCurveTo(-0.08, 0.22, -0.1, 0.08);
+  rbShape.quadraticCurveTo(-0.11, -0.06, 0, -0.26);
+  const rbGeo = new THREE.ExtrudeGeometry(rbShape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+  });
+  rbGeo.rotateX(Math.PI / 2);
+  const rbHull = new THREE.Mesh(
+    rbGeo,
+    new THREE.MeshStandardMaterial({ color: '#6b4128', roughness: 0.82 })
   );
-  rowboat.scale.set(0.65, 0.55, 1.55);
-  rowboat.position.set(2.85, waterY + 0.04, 1.92);
+  rbHull.position.y = 0.05;
+  const rbSeat = new THREE.Mesh(
+    new THREE.BoxGeometry(0.15, 0.016, 0.06),
+    new THREE.MeshStandardMaterial({ color: '#9c7852', roughness: 0.8 })
+  );
+  rbSeat.position.y = 0.06;
+  rowboat.add(rbHull, rbSeat);
+  rowboat.position.set(2.85, waterY - 0.01, 1.92);
   rowboat.rotation.y = 0.38;
-  rowboat.userData = { baseY: waterY + 0.04, phase: 3.9, baseRotY: 0.38 };
+  rowboat.userData = { baseY: waterY - 0.01, phase: 3.9, baseRotY: 0.38 };
 
   group.add(sailboat1, sailboat2, rowboat);
 
@@ -242,8 +263,8 @@ export function createDockBoats() {
         b.rotation.x = Math.cos(t * 1.1 + d.phase) * (0.025 + w * 0.02);
       });
 
-      bulbMat.emissiveIntensity = 0.35 + night * 2.1;
-      dockLight.intensity = 0.4 + night * 3.8;
+      bulbMat.emissiveIntensity = 0.25 + night * 1.45;
+      dockLight.intensity = 0.25 + night * 1.9;
     },
   };
 }

@@ -14,19 +14,78 @@
 
   <!-- 全套悬浮磨砂 HUD -->
   <div id="hud-root" class="hud-root">
-    <!-- 左上角标题与海港日志卡 -->
-    <section class="hud-panel brand-card" aria-label="场景信息">
-      <div class="brand-main">
-        <h1 class="brand-title">玻璃方盒 · 月夜仙境海港</h1>
-        <p class="brand-hint">拖动环绕 · 滚轮缩放 · 右键平移 · 点门开关 · 点屋顶聚焦 · F 开启键盘</p>
-      </div>
-      <button id="btn-harbor-log" class="hud-chip clock-chip" type="button" title="打开海港日志">
-        <span id="clock-text">17:59</span>
-        <span>海港日志</span>
-      </button>
-    </section>
+    <!-- 顶部自适应无碰撞布局容器（宽屏单行，中窄屏优雅自动双行，绝不重叠裁切） -->
+    <header class="hud-top-zone">
+      <section class="hud-panel brand-card" aria-label="场景信息">
+        <div class="brand-main">
+          <h1 class="brand-title">玻璃方盒 · 月夜仙境海港</h1>
+          <p class="brand-hint">拖动环绕 · 滚轮缩放 · 右键平移 · 点门开关 · 点屋顶聚焦 · F 开启键盘</p>
+        </div>
+        <button id="btn-harbor-log" class="hud-chip clock-chip" type="button" title="打开海港日志">
+          <span id="clock-text">17:59</span>
+          <span>海港日志</span>
+        </button>
+      </section>
 
-    <!-- 居民追踪左上行程提示（默认隐藏，点击居民时显示） -->
+      <nav class="hud-panel top-bar" aria-label="环境与音频控制">
+        <div class="bar-group">
+          <button id="btn-music" class="hud-chip" type="button" aria-pressed="false">♪ 音乐关</button>
+          <label class="sr-only" for="select-track">选择背景音乐</label>
+          <select id="select-track" name="track" class="hud-select">
+            <option value="auto" selected>自动选曲</option>
+            <option value="musicbox">月夜八音盒</option>
+            <option value="fireplace">海港炉火钢琴</option>
+            <option value="morning">晨雾竖琴</option>
+          </select>
+          <button id="btn-next-track" class="hud-chip icon-chip" type="button" title="切换下一首" aria-label="切换下一首">»</button>
+          <label class="sr-only" for="slider-volume">主音量</label>
+          <input id="slider-volume" class="hud-range vol-range" type="range" min="0" max="100" value="55" aria-label="主音量" />
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group">
+          <label class="sr-only" for="select-festival">节日装扮</label>
+          <select id="select-festival" name="festival" class="hud-select">
+            <option value="normal" selected>节日装扮 · 日常</option>
+            <option value="christmas">节日装扮 · 圣诞夜</option>
+            <option value="midsummer">节日装扮 · 仲夏灯节</option>
+          </select>
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group" role="group" aria-label="四季切换">
+          <button class="hud-chip season-btn" data-season="spring" type="button">• 春</button>
+          <button class="hud-chip season-btn" data-season="summer" type="button">• 夏</button>
+          <button class="hud-chip season-btn" data-season="autumn" type="button">• 秋</button>
+          <button class="hud-chip season-btn is-active-ice" data-season="winter" type="button">• 冬</button>
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group" role="group" aria-label="天气切换">
+          <button class="hud-chip weather-btn is-active-ice" data-weather="clear" type="button">晴朗</button>
+          <button class="hud-chip weather-btn" data-weather="windy" type="button">大风</button>
+          <button class="hud-chip weather-btn" data-weather="drizzle" type="button">细雨</button>
+          <button class="hud-chip weather-btn" data-weather="rain" type="button">降雨</button>
+          <button class="hud-chip weather-btn" data-weather="blizzard" type="button">暴雪</button>
+          <button class="hud-chip weather-btn" data-weather="icefog" type="button">冰雾</button>
+          <button class="hud-chip weather-btn" data-weather="fog" type="button">雾天</button>
+        </div>
+
+        <span class="bar-divider" aria-hidden="true"></span>
+
+        <div class="bar-group">
+          <button id="btn-sfx" class="hud-chip" type="button" aria-pressed="false">声效关</button>
+          <button id="btn-keyboard" class="hud-chip" type="button" aria-pressed="false">键盘关 · F</button>
+        </div>
+      </nav>
+
+      <button id="btn-hide-ui" class="hud-pill hide-ui-btn" type="button">隐藏界面</button>
+    </header>
+
+    <!-- 居民追踪浮层（默认隐藏，点击居民时显示） -->
     <aside id="resident-tracker" class="resident-tracker" hidden>
       <div class="tracker-meta">
         <span id="tracker-name-time" class="tracker-gold">诺拉 · 18:19</span>
@@ -37,65 +96,6 @@
 
     <!-- 居民所属房屋顶部胶囊（跟随居民时显示） -->
     <div id="resident-home-badge" class="hud-pill home-badge" hidden>自己的房子 · 蓝色渔人小屋</div>
-
-    <!-- 顶部中央控制条（音乐/节日/四季/天气/声效/键盘） -->
-    <nav class="hud-panel top-bar" aria-label="环境与音频控制">
-      <div class="bar-group">
-        <button id="btn-music" class="hud-chip" type="button" aria-pressed="false">♪ 音乐关</button>
-        <label class="sr-only" for="select-track">选择背景音乐</label>
-        <select id="select-track" name="track" class="hud-select">
-          <option value="auto" selected>自动选曲</option>
-          <option value="musicbox">月夜八音盒</option>
-          <option value="fireplace">海港炉火钢琴</option>
-          <option value="morning">晨雾竖琴</option>
-        </select>
-        <button id="btn-next-track" class="hud-chip icon-chip" type="button" title="切换下一首" aria-label="切换下一首">»</button>
-        <label class="sr-only" for="slider-volume">主音量</label>
-        <input id="slider-volume" class="hud-range vol-range" type="range" min="0" max="100" value="55" aria-label="主音量" />
-      </div>
-
-      <span class="bar-divider" aria-hidden="true"></span>
-
-      <div class="bar-group">
-        <label class="sr-only" for="select-festival">节日装扮</label>
-        <select id="select-festival" name="festival" class="hud-select">
-          <option value="normal" selected>节日装扮 · 日常</option>
-          <option value="christmas">节日装扮 · 圣诞夜</option>
-          <option value="midsummer">节日装扮 · 仲夏灯节</option>
-        </select>
-      </div>
-
-      <span class="bar-divider" aria-hidden="true"></span>
-
-      <div class="bar-group" role="group" aria-label="四季切换">
-        <button class="hud-chip season-btn" data-season="spring" type="button">• 春</button>
-        <button class="hud-chip season-btn" data-season="summer" type="button">• 夏</button>
-        <button class="hud-chip season-btn" data-season="autumn" type="button">• 秋</button>
-        <button class="hud-chip season-btn is-active-ice" data-season="winter" type="button">• 冬</button>
-      </div>
-
-      <span class="bar-divider" aria-hidden="true"></span>
-
-      <div class="bar-group" role="group" aria-label="天气切换">
-        <button class="hud-chip weather-btn is-active-ice" data-weather="clear" type="button">晴朗</button>
-        <button class="hud-chip weather-btn" data-weather="windy" type="button">大风</button>
-        <button class="hud-chip weather-btn" data-weather="drizzle" type="button">细雨</button>
-        <button class="hud-chip weather-btn" data-weather="rain" type="button">降雨</button>
-        <button class="hud-chip weather-btn" data-weather="blizzard" type="button">暴雪</button>
-        <button class="hud-chip weather-btn" data-weather="icefog" type="button">冰雾</button>
-        <button class="hud-chip weather-btn" data-weather="fog" type="button">雾天</button>
-      </div>
-
-      <span class="bar-divider" aria-hidden="true"></span>
-
-      <div class="bar-group">
-        <button id="btn-sfx" class="hud-chip" type="button" aria-pressed="false">声效关</button>
-        <button id="btn-keyboard" class="hud-chip" type="button" aria-pressed="false">键盘关 · F</button>
-      </div>
-    </nav>
-
-    <!-- 右上角隐藏界面按钮 -->
-    <button id="btn-hide-ui" class="hud-pill hide-ui-btn" type="button">隐藏界面</button>
 
     <!-- 交互轻提示吐司 -->
     <div id="hud-toast" class="hud-toast" role="status" aria-live="polite" hidden></div>
