@@ -7,6 +7,8 @@ import {
   CAMERA_PRESETS,
   CLOSEUP_PRESETS,
   RESIDENTS_CONFIG,
+  STROLL_GRAPH,
+  pickNextStrollNode,
   LAYER_GROUPS,
   WORKBENCH_CATALOG,
   BOX_SIZE,
@@ -49,9 +51,13 @@ for (const c of UNDERGROUND_CHAMBERS) {
   assert.ok(c.y0 > 0.3 && c.y1 < 2.25, `${c.id} Y out of safe strata band`);
 }
 
-// 3. 验证 6 位居民全天 24 小时行程状态机
-assert.equal(RESIDENTS_CONFIG.length, 6);
+// 3. 验证 9 位居民全天 24 小时行程状态机 & 连续逛街路网
+assert.equal(RESIDENTS_CONFIG.length, 9);
 for (const resident of RESIDENTS_CONFIG) {
+  assert.ok(STROLL_GRAPH[resident.startNode], `${resident.name} invalid startNode`);
+  for (const fn of resident.favNodes || []) {
+    assert.ok(STROLL_GRAPH[fn], `${resident.name} invalid favNode ${fn}`);
+  }
   for (let h = 0; h < 24; h++) {
     const sched = getResidentScheduleAt(resident, h);
     assert.ok(sched.targetPos && Number.isFinite(sched.targetPos.x), `${resident.name} missing targetPos`);
@@ -60,4 +66,22 @@ for (const resident of RESIDENTS_CONFIG) {
   }
 }
 
-console.log('✅ 核心状态、作息逻辑与二期配置自检全部通过（昼夜曲线 / 四季 / 7天气 / 6居民 / 6地下洞室 / 9管理台资产 / 5图层）');
+// 5. 验证 STROLL_GRAPH 双向可达性与连续逛街抽样 50 步
+for (const [id, node] of Object.entries(STROLL_GRAPH)) {
+  assert.ok(node.neighbors.length > 0, `${id} has no neighbors`);
+  for (const nb of node.neighbors) {
+    assert.ok(STROLL_GRAPH[nb], `${id} references missing neighbor ${nb}`);
+    assert.ok(STROLL_GRAPH[nb].neighbors.includes(id), `edge ${id} -> ${nb} is not bidirectional`);
+  }
+}
+let cur = 'plazaCenter';
+let prev = null;
+for (let step = 0; step < 50; step++) {
+  const next = pickNextStrollNode(cur, prev, ['plazaBakery', 'dockEast']);
+  assert.ok(STROLL_GRAPH[next], `pickNextStrollNode returned invalid node: ${next}`);
+  assert.ok(STROLL_GRAPH[cur].neighbors.includes(next), `invalid jump ${cur} -> ${next}`);
+  prev = cur;
+  cur = next;
+}
+
+console.log('✅ 核心状态、作息逻辑、逛街路网与二期配置自检全部通过（昼夜曲线 / 四季 / 7天气 / 9居民 / 12路网节点 / 6地下洞室 / 9管理台资产 / 5图层）');

@@ -489,6 +489,40 @@ export const WAYPOINTS = {
   dockMid: { x: 0.25, z: 2.25, label: '海湾木栈桥' },
 };
 
+// 街面防穿模步行路网（覆盖广场、面包房橱窗、花坛、木阶梯与双木栈桥）
+export const STROLL_GRAPH = {
+  plazaWest: { x: -1.22, z: 0.42, label: '蓝色小屋与花坛前', neighbors: ['plazaBakery', 'plazaCenter', 'gardenEdge'] },
+  plazaBakery: { x: -0.32, z: -0.1, label: '红棚面包房橱窗前', neighbors: ['plazaWest', 'plazaCenter', 'plazaEast'] },
+  plazaCenter: { x: -0.18, z: 0.42, label: '小镇中心石板广场', neighbors: ['plazaWest', 'plazaBakery', 'plazaEast', 'stairTop'] },
+  plazaEast: { x: 0.62, z: 0.44, label: '广场东侧街灯旁', neighbors: ['plazaBakery', 'plazaCenter', 'plazaSouthEast', 'lighthouseStep'] },
+  plazaSouthEast: { x: 1.18, z: 0.62, label: '东侧海湾观景角', neighbors: ['plazaEast', 'stairTop'] },
+  stairTop: { x: -0.08, z: 0.78, label: '木阶梯顶口', neighbors: ['plazaCenter', 'plazaSouthEast', 'stairMid'] },
+  stairMid: { x: -0.08, z: 1.42, label: '海湾木阶梯中段', neighbors: ['stairTop', 'stairBottom'] },
+  stairBottom: { x: -0.08, z: 2.1, label: '海湾木栈桥入口', neighbors: ['stairMid', 'dockEast', 'dockTip'] },
+  dockEast: { x: 1.25, z: 2.18, label: '主木栈桥赏船处', neighbors: ['stairBottom'] },
+  dockTip: { x: 0.14, z: 2.95, label: '前伸木栈桥观海端', neighbors: ['stairBottom'] },
+  gardenEdge: { x: -2.45, z: 0.56, label: '西坡菜地木栅栏边', neighbors: ['plazaWest'] },
+  lighthouseStep: { x: 1.78, z: 0.14, label: '灯塔石阶步道口', neighbors: ['plazaEast'] },
+};
+
+export function pickNextStrollNode(currentNodeId, prevNodeId = null, preferredNodes = [], randFn = Math.random) {
+  const cur = STROLL_GRAPH[currentNodeId] || STROLL_GRAPH.plazaCenter;
+  const neighbors = cur.neighbors || ['plazaCenter'];
+  if (neighbors.length === 1) return neighbors[0];
+
+  const candidates = neighbors.filter((id) => id !== prevNodeId);
+  const pool = candidates.length > 0 ? candidates : neighbors;
+
+  const weighted = [];
+  pool.forEach((id) => {
+    const weight = preferredNodes.includes(id) ? 2 : 1;
+    for (let i = 0; i < weight; i++) weighted.push(id);
+  });
+
+  const idx = Math.floor(Math.max(0, Math.min(0.999999, randFn())) * weighted.length);
+  return weighted[idx] || pool[0];
+}
+
 export const RESIDENTS_CONFIG = [
   {
     id: 'nora',
@@ -497,6 +531,8 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#d9c5a0',
     homeName: '蓝色渔人小屋',
     homeKey: 'blueHouseDoor',
+    startNode: 'plazaWest',
+    favNodes: ['plazaWest', 'plazaBakery', 'dockEast'],
     schedule: [
       { from: 0, to: 7, target: 'blueHouseDoor', action: '在蓝色渔人小屋休息' },
       { from: 7, to: 10, target: 'dockMid', action: '去海湾栈桥整理渔网' },
@@ -513,6 +549,8 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#5c3c2e',
     homeName: '红棚面包咖啡馆',
     homeKey: 'bakeryDoor',
+    startNode: 'plazaBakery',
+    favNodes: ['plazaBakery', 'plazaCenter', 'gardenEdge'],
     schedule: [
       { from: 0, to: 6.5, target: 'bakeryDoor', action: '在面包房准备清晨面团' },
       { from: 6.5, to: 12, target: 'bakeryDoor', action: '在红棚咖啡馆照看柜台' },
@@ -528,6 +566,8 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#7a4b32',
     homeName: '明黄双层小屋',
     homeKey: 'yellowHouseDoor',
+    startNode: 'plazaEast',
+    favNodes: ['plazaEast', 'plazaSouthEast', 'dockTip'],
     schedule: [
       { from: 0, to: 8, target: 'yellowHouseDoor', action: '在明黄小屋安睡' },
       { from: 8, to: 12.5, target: 'pasture', action: '去北坡照看绵羊与奶牛' },
@@ -543,6 +583,8 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#3a4652',
     homeName: '米白高屋',
     homeKey: 'creamHouseDoor',
+    startNode: 'gardenEdge',
+    favNodes: ['gardenEdge', 'plazaWest', 'plazaBakery'],
     schedule: [
       { from: 0, to: 7.5, target: 'creamHouseDoor', action: '在米白高屋休息' },
       { from: 7.5, to: 11.5, target: 'gardenPlot', action: '照料西坡木栅栏菜地' },
@@ -558,6 +600,8 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#e8d8c0',
     homeName: '码头小渔屋',
     homeKey: 'dockCottageDoor',
+    startNode: 'dockEast',
+    favNodes: ['dockEast', 'dockTip', 'plazaCenter'],
     schedule: [
       { from: 0, to: 8, target: 'dockCottageDoor', action: '在码头小渔屋听浪' },
       { from: 8, to: 13, target: 'dockMid', action: '在海湾栈桥检查帆船缆绳' },
@@ -573,11 +617,61 @@ export const RESIDENTS_CONFIG = [
     hatColor: '#c95c38',
     homeName: '岛礁红白灯塔',
     homeKey: 'lighthousePath',
+    startNode: 'lighthouseStep',
+    favNodes: ['lighthouseStep', 'plazaEast', 'plazaBakery'],
     schedule: [
       { from: 0, to: 6, target: 'lighthousePath', action: '值守岛礁灯塔夜班光束' },
       { from: 6, to: 11, target: 'bakeryDoor', action: '下山去咖啡馆买热咖啡' },
       { from: 11, to: 16, target: 'plazaEast', action: '在东石阶远眺海湾潮汐' },
       { from: 16, to: 24, target: 'lighthousePath', action: '登上红白灯塔点亮透镜' },
+    ],
+  },
+  {
+    id: 'felix',
+    name: '菲利克斯',
+    coatColor: '#c47a44',
+    hatColor: '#2d5446',
+    homeName: '海崖灰蓝木屋',
+    homeKey: 'plazaEast',
+    startNode: 'plazaCenter',
+    favNodes: ['plazaCenter', 'plazaBakery', 'plazaEast', 'dockEast'],
+    schedule: [
+      { from: 0, to: 7, target: 'plazaEast', action: '在海崖灰蓝木屋休息' },
+      { from: 7, to: 12, target: 'plazaBakery', action: '在面包房橱窗外逛街' },
+      { from: 12, to: 17, target: 'plazaCenter', action: '在中心广场漫步闲逛' },
+      { from: 17, to: 24, target: 'dockMid', action: '沿广场与栈桥夜游散步' },
+    ],
+  },
+  {
+    id: 'sofia',
+    name: '索菲亚',
+    coatColor: '#c95b6e',
+    hatColor: '#f0e8da',
+    homeName: '后坡赤陶小屋',
+    homeKey: 'plazaBakery',
+    startNode: 'stairBottom',
+    favNodes: ['plazaBakery', 'plazaWest', 'plazaCenter', 'dockTip'],
+    schedule: [
+      { from: 0, to: 7.5, target: 'plazaBakery', action: '在后坡赤陶小屋休息' },
+      { from: 7.5, to: 13, target: 'dockMid', action: '走下木阶梯去栈桥吹海风' },
+      { from: 13, to: 18, target: 'plazaWest', action: '在花坛与咖啡馆间逛街' },
+      { from: 18, to: 24, target: 'plazaCenter', action: '在串灯广场悠闲散步' },
+    ],
+  },
+  {
+    id: 'lucas',
+    name: '卢卡斯',
+    coatColor: '#2f807d',
+    hatColor: '#e3b24a',
+    homeName: '广场暖黄平房',
+    homeKey: 'plazaEast',
+    startNode: 'plazaSouthEast',
+    favNodes: ['plazaSouthEast', 'plazaCenter', 'stairMid', 'dockEast'],
+    schedule: [
+      { from: 0, to: 8, target: 'plazaEast', action: '在暖黄平房安睡' },
+      { from: 8, to: 13.5, target: 'plazaCenter', action: '在广场东角晒太阳逛街' },
+      { from: 13.5, to: 19, target: 'dockMid', action: '在木阶梯与栈桥间漫步' },
+      { from: 19, to: 24, target: 'plazaEast', action: '在路灯下散步看帆船' },
     ],
   },
 ];

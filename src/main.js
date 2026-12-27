@@ -313,6 +313,7 @@ window.__HARBOR__ = {
     applyLayerVisibility(key, v);
     if (hudRef) hudRef.setLayerUi(key, v);
   },
+  getResidentPositions: () => livingWorld.getResidentPositions(),
 };
 
 // 6. 主渲染循环
