@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 // 定制程序化月夜/北欧暖灯球面环境贴图（替代白盒 RoomEnvironment，玻璃与金属反光真实油润）
 function buildHarborEnvTexture(renderer) {
@@ -108,9 +109,35 @@ export function createTimeLighting({ renderer, scene, camera }) {
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  // 2. 定制真实月夜/暖灯球面环境反射贴图
-  scene.environment = buildHarborEnvTexture(renderer);
-  scene.environmentIntensity = 0.28;
+  // 2. 定制首帧兜底反射贴图，后台并发加载双真实 360° 湖岸 HDRI（月夜 / 晨曦）
+  let nightEnvTex = buildHarborEnvTexture(renderer);
+  let dayEnvTex = nightEnvTex;
+  let activeEnvIsNight = true;
+  let realHdriReady = false;
+  scene.environment = nightEnvTex;
+  scene.environmentIntensity = 0.34;
+
+  const hdrLoader = new HDRLoader();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  Promise.all([
+    hdrLoader.loadAsync('./pbr/hdri/lakeside_night_1k.hdr'),
+    hdrLoader.loadAsync('./pbr/hdri/lakeside_sunrise_1k.hdr'),
+  ])
+    .then(([nightHdr, dayHdr]) => {
+      nightEnvTex = pmrem.fromEquirectangular(nightHdr).texture;
+      dayEnvTex = pmrem.fromEquirectangular(dayHdr).texture;
+      nightHdr.dispose();
+      dayHdr.dispose();
+      pmrem.dispose();
+      realHdriReady = true;
+      scene.environment = activeEnvIsNight ? nightEnvTex : dayEnvTex;
+    })
+    .catch((err) => {
+      console.warn('[HDRI] 真实 HDRI 加载失败，保留程序化环境贴图:', err);
+      pmrem.dispose();
+    });
 
   // 场景基础氛围雾
   const fog = new THREE.FogExp2('#162034', 0.0022);
@@ -231,7 +258,15 @@ export function createTimeLighting({ renderer, scene, camera }) {
       );
       hemiLight.intensity = dl.hemiIntensity * (0.75 + 0.25 * w.lightDim);
 
-      scene.environmentIntensity = 0.2 + (1 - night) * 0.3;
+      // 根据昼夜自动在真实湖岸月夜 HDRI 与晨曦 HDRI 间无缝切换
+      const useNightEnv = night >= 0.45;
+      if (useNightEnv !== activeEnvIsNight) {
+        activeEnvIsNight = useNightEnv;
+        scene.environment = activeEnvIsNight ? nightEnvTex : dayEnvTex;
+      }
+      scene.environmentIntensity = realHdriReady
+        ? (activeEnvIsNight ? 0.42 : 0.62)
+        : (0.2 + (1 - night) * 0.3);
       boxAmbientFill.intensity = 0.65 + night * 1.1;
 
       fog.color.setRGB(dl.fogColor[0] / 255, dl.fogColor[1] / 255, dl.fogColor[2] / 255);

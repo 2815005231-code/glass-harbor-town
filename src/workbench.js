@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import {
   SEASONS,
   WEATHERS,
@@ -9,6 +10,7 @@ import {
   sampleDaylightCurve,
 } from './systems/stateConfig.js';
 import { createProceduralTextures } from './textures/proceduralTextures.js';
+import { upgradeToRealPbrTextures } from './textures/realPbrLoader.js';
 import { createLighthouse } from './assets/lighthouse.js';
 import { createHousesPlaza } from './assets/housesPlaza.js';
 import { createDockBoats } from './assets/dockBoats.js';
@@ -43,8 +45,28 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#232b38');
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.28;
+pmrem.compileEquirectangularShader();
+let nightEnvTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+let dayEnvTex = nightEnvTex;
+scene.environment = nightEnvTex;
+scene.environmentIntensity = 0.34;
+
+const hdrLoader = new HDRLoader();
+Promise.all([
+  hdrLoader.loadAsync('./pbr/hdri/lakeside_night_1k.hdr'),
+  hdrLoader.loadAsync('./pbr/hdri/lakeside_sunrise_1k.hdr'),
+])
+  .then(([nHdr, dHdr]) => {
+    nightEnvTex = pmrem.fromEquirectangular(nHdr).texture;
+    dayEnvTex = pmrem.fromEquirectangular(dHdr).texture;
+    nHdr.dispose();
+    dHdr.dispose();
+    pmrem.dispose();
+    scene.environment = wbState.nightMode ? nightEnvTex : dayEnvTex;
+  })
+  .catch(() => {
+    pmrem.dispose();
+  });
 
 const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -99,14 +121,16 @@ function syncLightingMode() {
     keyLight.color.set('#b8ccf2');
     keyLight.intensity = 1.05;
     hemiLight.intensity = 0.48;
-    scene.environmentIntensity = 0.22;
+    scene.environment = nightEnvTex;
+    scene.environmentIntensity = 0.38;
     wbState.hour = 20.5;
   } else {
     scene.background.set('#444e5c');
     keyLight.color.set('#fff3de');
     keyLight.intensity = 2.15;
     hemiLight.intensity = 0.92;
-    scene.environmentIntensity = 0.42;
+    scene.environment = dayEnvTex;
+    scene.environmentIntensity = 0.62;
     wbState.hour = 11.5;
   }
   wbState.daylight = sampleDaylightCurve(wbState.hour);
@@ -329,9 +353,10 @@ window.addEventListener('resize', () => {
 // 暴露调试入口
 window.__WORKBENCH__ = { selectAsset, state: wbState };
 
-// 初始化默认展示「岛礁红白灯塔」
+// 初始化默认展示「岛礁红白灯塔」并异步热升级实拍 PBR
 syncLightingMode();
 selectAsset('lighthouse');
+upgradeToRealPbrTextures(textures);
 
 const clock = new THREE.Clock();
 function animate() {

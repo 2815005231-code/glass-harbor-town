@@ -1,5 +1,8 @@
 // 核心纯逻辑自检脚本（验证昼夜光影曲线、四季/天气参数、居民24小时作息状态机无异常）
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   SEASONS,
   WEATHERS,
@@ -18,6 +21,7 @@ import {
   getResidentScheduleAt,
 } from '../src/systems/stateConfig.js';
 import { UNDERGROUND_CHAMBERS } from '../src/assets/underground.js';
+import { PBR_MANIFEST } from '../src/textures/realPbrLoader.js';
 
 // 1. 验证 24 小时昼夜光影曲线平滑且无 NaN
 for (let h = -2; h <= 26; h += 0.5) {
@@ -84,4 +88,19 @@ for (let step = 0; step < 50; step++) {
   cur = next;
 }
 
-console.log('✅ 核心状态、作息逻辑、逛街路网与二期配置自检全部通过（昼夜曲线 / 四季 / 7天气 / 9居民 / 12路网节点 / 6地下洞室 / 9管理台资产 / 5图层）');
+// 6. 验证档位 2 实拍扫描 PBR 材质与双真实 HDRI 文件完整性
+const pbrRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/pbr');
+for (const folder of PBR_MANIFEST.textures) {
+  for (const mapName of ['diff.jpg', 'nor_gl.jpg', 'rough.jpg']) {
+    const filePath = path.join(pbrRoot, folder, mapName);
+    assert.ok(fs.existsSync(filePath), `missing PBR file: ${filePath}`);
+    assert.ok(fs.statSync(filePath).size > 10240, `PBR file too small: ${filePath}`);
+  }
+}
+for (const hdriName of PBR_MANIFEST.hdris) {
+  const filePath = path.join(pbrRoot, 'hdri', hdriName);
+  assert.ok(fs.existsSync(filePath), `missing HDRI file: ${filePath}`);
+  assert.ok(fs.statSync(filePath).size > 10240, `HDRI file too small: ${filePath}`);
+}
+
+console.log('✅ 核心状态、逛街路网、二期配置与实拍 PBR/HDRI 完整性自检全部通过');

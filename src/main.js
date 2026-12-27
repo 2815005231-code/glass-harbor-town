@@ -8,6 +8,7 @@ import {
   formatHour,
 } from './systems/stateConfig.js';
 import { createProceduralTextures } from './textures/proceduralTextures.js';
+import { upgradeToRealPbrTextures } from './textures/realPbrLoader.js';
 import { createGlassBox } from './assets/glassBox.js';
 import { createDeskEnvironment } from './assets/deskEnvironment.js';
 import { createTerrainBay } from './assets/terrainBay.js';
@@ -314,7 +315,16 @@ window.__HARBOR__ = {
     if (hudRef) hudRef.setLayerUi(key, v);
   },
   getResidentPositions: () => livingWorld.getResidentPositions(),
+  pbrReady: false,
 };
+
+// 异步热升级 7 套 Poly Haven CC0 实拍扫描 PBR 照片材质（零闪屏兜底）
+upgradeToRealPbrTextures(textures).then((res) => {
+  window.__HARBOR__.pbrReady = res.loadedCount > 0;
+  if (hudRef && res.loadedCount > 0) {
+    hudRef.pushLog(`17:59 · 已加载 ${res.loadedCount} 套实拍扫描 PBR 材质与真实 HDRI 环境光`);
+  }
+});
 
 // 6. 主渲染循环
 const clock = new THREE.Clock();
